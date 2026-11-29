@@ -1,0 +1,262 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>灵明尖向图</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column; keyboard map is the hero, then three worked examples, then the 20-key reference grid. */
+:root{
+  --paper:#f6f5f1; --card:#ffffff; --ink:#1d1f22; --muted:#6a6e73; --line:#d9d8d2;
+  --home:#8b8f95; --lat:#c2412d; --diagup:#b7791f; --diagdn:#2b6cb0; --up:#2f855a; --down:#6b46c1;
+  --hl:#c2412d; --vowel:#ecebe6;
+  --f-display:"Noto Serif SC","Songti SC",serif;
+  --f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#16181b; --card:#1f2226; --ink:#ecebe6; --muted:#9a9ea4; --line:#33373c;
+  --home:#9aa0a6; --lat:#f07a63; --diagup:#e3b04b; --diagdn:#6aa7e8; --up:#5fc18d; --down:#a98bf0;
+  --hl:#f07a63; --vowel:#262a2e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#16181b; --card:#1f2226; --ink:#ecebe6; --muted:#9a9ea4; --line:#33373c;
+  --home:#9aa0a6; --lat:#f07a63; --diagup:#e3b04b; --diagdn:#6aa7e8; --up:#5fc18d; --down:#a98bf0;
+  --hl:#f07a63; --vowel:#262a2e; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{font-family:var(--f-display);font-size:2rem;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-size:1.35rem;margin:0 0 6px;text-wrap:balance}
+p{margin:0;max-width:65ch}
+.lead{color:var(--muted);margin-top:8px}
+.rule{font-family:var(--f-display);font-size:1.2rem;border-left:3px solid var(--hl);padding:6px 0 6px 14px;margin-top:16px;max-width:none}
+.scroll{overflow-x:auto}
+.kb{display:block;min-width:640px;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.85rem;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:14px}
+.excard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.excard svg{width:100%;max-width:180px;align-self:center;height:auto}
+.exhead{display:flex;align-items:baseline;gap:10px}
+.k{font-family:var(--f-mono);font-size:1.4rem;font-weight:500}
+.dir{font-size:.85rem;color:var(--muted)}
+.small{font-size:.88rem;color:var(--muted)}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+@media (max-width:640px){.map{grid-template-columns:1fr}}
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.mapbox svg{width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:14px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;min-width:0}
+.cell .k{font-size:1.1rem;grid-row:span 2}
+.cell .sym{font-family:var(--f-display);font-size:1rem}
+.cell .eg{grid-column:1/-1;font-family:var(--f-display);font-size:.95rem;color:var(--muted);word-break:break-all}
+.tag{font-size:.72rem;letter-spacing:.04em;padding:1px 6px;border-radius:4px;border:1px solid currentColor;margin-left:6px}
+.grp{font-size:.8rem;letter-spacing:.06em;color:var(--muted);margin:18px 0 0}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>灵明尖向图</h1>
+    <p class="lead">把键盘平面直接贴到字面上：离身体远就是字面的上方。这样手指从基准键出发的移动方向，就能直接对上字根里的一个「尖」。</p>
+    <p class="rule">焦点的「尖」（角的顶点、笔锋、钩尖、出头）指向哪里，手指就往哪里移动。原位键手指不动，焦点就是对称的受压形，没有尖。</p>
+  </header>
+
+  <section>
+    <h2>一、键盘上的移动向量</h2>
+    <p class="small">箭头从基准键（虚线框）出发，指向目标键。每个键下面的小字是它的焦点符号。灰色是韵母键，不参与。</p>
+    <div class="scroll"><svg class="kb" id="kb" viewBox="0 0 712 232" role="img" aria-label="键盘移动向量图"></svg></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section>
+    <h2>二、四个例子：键盘箭头和字根的尖是同一个方向</h2>
+    <p class="small">红色是训练时点亮的部分，红色箭头就是手指移动的方向。</p>
+    <div class="ex">
+      <div class="excard">
+        <div class="exhead"><span class="k">H</span><span class="dir">J → H，向左</span></div>
+        <svg viewBox="0 0 140 130" aria-label="口字左上角">
+          <path d="M40 30 H105 V100 H40 Z" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linejoin="miter" opacity=".35"/>
+          <path d="M40 75 V30 H85" fill="none" stroke="var(--hl)" stroke-width="8" stroke-linejoin="miter"/>
+          <line x1="36" y1="28" x2="14" y2="19" stroke="var(--hl)" stroke-width="3"/>
+          <path d="M10 17 L20 14 L18 24 Z" fill="var(--hl)"/>
+          <text x="70" y="124" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--f-body)">口 的左上角 ┌，尖朝左</text>
+        </svg>
+        <p class="small">口、日、曰、广取左上角 ┌，鸟取中间的 &lt;。尖都朝左。└ 的尖朝左下，不算。</p>
+      </div>
+      <div class="excard">
+        <div class="exhead"><span class="k">G</span><span class="dir">F → G，向右（H 的镜像）</span></div>
+        <svg viewBox="0 0 140 130" aria-label="田字右上角与厶字锐角">
+          <path d="M22 30 H72 V92 H22 Z M22 61 H72 M47 30 V92" fill="none" stroke="var(--ink)" stroke-width="5" opacity=".35"/>
+          <path d="M44 30 H72 V56" fill="none" stroke="var(--hl)" stroke-width="7" stroke-linejoin="miter"/>
+          <line x1="75" y1="28" x2="92" y2="20" stroke="var(--hl)" stroke-width="3"/>
+          <path d="M97 18 L87 15 L90 25 Z" fill="var(--hl)"/>
+          <path d="M104 52 L90 80 L124 76" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round" opacity=".35"/>
+          <path d="M110 70 L124 76 L114 84" fill="none" stroke="var(--hl)" stroke-width="6" stroke-linejoin="miter"/>
+          <text x="70" y="124" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--f-body)">田 的右上角 ┐ · 厶 的锐角 &gt;</text>
+        </svg>
+        <p class="small">只点亮一个角，直角锐角都行。田、由、申、电、弓、艮、气取右上角 ┐，厶、幺取提和点相接的锐角 &gt;。工、丰取横竖相接处「左臂＋下臂」组成的 ┐。13 个全覆盖。</p>
+      </div>
+      <div class="excard">
+        <div class="exhead"><span class="k">B</span><span class="dir">F → B，右下</span></div>
+        <svg viewBox="0 0 140 130" aria-label="冖字首点">
+          <path d="M28 58 H108 Q106 70 98 80" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+          <path d="M56 22 Q62 30 66 40" fill="none" stroke="var(--hl)" stroke-width="9" stroke-linecap="round"/>
+          <line x1="70" y1="44" x2="86" y2="60" stroke="var(--hl)" stroke-width="3"/>
+          <path d="M91 65 L80 62 L88 54 Z" fill="var(--hl)"/>
+          <text x="70" y="124" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--f-body)">冖 的首点，锋朝右下</text>
+        </svg>
+        <p class="small">冖、门、立、辛取首点，虫取末点，乂取捺，彐、肀、隶取右下的 ┘ 角。10 个都朝右下。</p>
+      </div>
+      <div class="excard">
+        <div class="exhead"><span class="k">N</span><span class="dir">J → N，左下</span></div>
+        <svg viewBox="0 0 140 130" aria-label="人字撇锋">
+          <path d="M68 52 Q86 84 116 100" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+          <path d="M72 16 Q68 62 30 98" fill="none" stroke="var(--hl)" stroke-width="8" stroke-linecap="round"/>
+          <line x1="26" y1="102" x2="14" y2="114" stroke="var(--hl)" stroke-width="3"/>
+          <path d="M9 119 L12 108 L20 116 Z" fill="var(--hl)"/>
+          <text x="76" y="124" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--f-body)">人 的撇，锋朝左下</text>
+        </svg>
+        <p class="small">人、合、食、竹、兀、自、西、酉、小、⺌取撇锋，囗取左下的 └ 角。你说的透视平行「八」照样保留，这里只是多标一个朝左下的尖。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>三、两层映射，各管各的</h2>
+    <div class="map">
+      <div class="mapbox">
+        <p class="small" style="margin-bottom:8px"><b style="color:var(--ink)">字根 → 键：多对一，固定不变</b><br>灵明本身定好的，我们不改。练熟以后看字就出动作，不会混。</p>
+        <svg viewBox="0 0 300 150" aria-label="多对一">
+          <g font-family="var(--f-display)" font-size="20" fill="var(--ink)">
+            <text x="20" y="30">人</text><text x="20" y="62">合</text><text x="20" y="94">食</text><text x="20" y="126">囗</text>
+          </g>
+          <g stroke="var(--muted)" stroke-width="1.5" fill="none">
+            <path d="M48 24 C150 24 160 75 228 75"/><path d="M48 56 C150 56 160 75 228 75"/><path d="M48 88 C150 88 160 75 228 75"/><path d="M48 120 C150 120 160 75 228 75"/>
+          </g>
+          <rect x="230" y="55" width="44" height="40" rx="6" fill="var(--card)" stroke="var(--diagdn)" stroke-width="2"/>
+          <text x="252" y="82" text-anchor="middle" font-family="var(--f-mono)" font-size="18" fill="var(--ink)">N</text>
+        </svg>
+      </div>
+      <div class="mapbox">
+        <p class="small" style="margin-bottom:8px"><b style="color:var(--ink)">焦点符号 → 键：一对一，这次要规范的就是这层</b><br>20 个符号互不相同，都能从手指动作推出来。</p>
+        <svg viewBox="0 0 300 150" aria-label="一对一">
+          <g font-family="var(--f-display)" font-size="18" fill="var(--ink)" text-anchor="middle">
+            <text x="40" y="34">┌ &lt;</text><text x="40" y="78">↘</text><text x="40" y="122">八↙</text>
+          </g>
+          <g stroke="var(--muted)" stroke-width="1.5"><line x1="70" y1="28" x2="225" y2="28"/><line x1="70" y1="72" x2="225" y2="72"/><line x1="70" y1="116" x2="225" y2="116"/></g>
+          <g font-family="var(--f-mono)" font-size="16" fill="var(--ink)" text-anchor="middle">
+            <rect x="230" y="10" width="44" height="34" rx="6" fill="var(--card)" stroke="var(--lat)" stroke-width="2"/><text x="252" y="33">H</text>
+            <rect x="230" y="55" width="44" height="34" rx="6" fill="var(--card)" stroke="var(--diagdn)" stroke-width="2"/><text x="252" y="78">B</text>
+            <rect x="230" y="99" width="44" height="34" rx="6" fill="var(--card)" stroke="var(--diagdn)" stroke-width="2"/><text x="252" y="122">N</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>四、20 键对照</h2>
+    <p class="small">带「改」标记的是规格文档里要动的键，其余保持现状。</p>
+    <div id="grid"></div>
+  </section>
+</div>
+
+<script>
+const GROUPS = {
+  home:{label:'原位 · 按', color:'--home'},
+  lat:{label:'平移 · 拐角（H、G 镜像）', color:'--lat'},
+  diagup:{label:'斜上 · 推墙', color:'--diagup'},
+  diagdn:{label:'斜下 · 压/迈', color:'--diagdn'},
+  up:{label:'上伸 · 抬', color:'--up'},
+  down:{label:'下收 · 顺重力', color:'--down'},
+};
+const KEYS = [
+  ['f','home',null,'━','平按','一 女 厂 正 母'],
+  ['s','home',null,'┻','沉按','土 士 山 耂 黑'],
+  ['d','home',null,'冂','罩按','口 目 耳 雨 早'],
+  ['k','home',null,'│','直落','丨 丿 白 宀 力'],
+  ['j','home',null,'┫','支撑','亻 寸 生 卩 饣'],
+  ['l','home',null,'┣','支撑','十 千 干 手 月'],
+  ['h','lat','j','┌ <','向左拐角','口角 日 曰 广 鸟','改'],
+  ['g','lat','f','┐ >','向右拐角','厶 幺 阝 弓 田 工 丰','改'],
+  ['t','diagup','f','↗▏','右上推墙','丶 乀 扌 匕 欠 用','改'],
+  ['y','diagup','j','▕↖','左上推墙','大 王 夫 非 糸 瓦','改'],
+  ['b','diagdn','f','↘','右下按尖','冖 门 立 辛 虫 乂 彐','改'],
+  ['n','diagdn','j','八↙','左下迈步','人 合 食 竹 兀 西 囗','改'],
+  ['q','up','a','╪','抓握横梁','艹 廾 卅 卌 其 又'],
+  ['w','up','s','∿','上挑钩','辶 亅 讠 乙 乃 犭'],
+  ['r','up','f','＝','上叠层','二 冫 丬 羊 业 言'],
+  ['p','up',';','⟯','回勾包顶','勹 巴 儿 火 川'],
+  ['x','down','s','└','下扎根','木 朩 甲 里 匚'],
+  ['c','down','d','⊔','卷底兜底','己 巳 丷 金 纟','改'],
+  ['v','down','f','·│·','下流分溅','水 氵 刂 米 巾'],
+  ['m','down','j','㇏','下甩出钩','戈 弋 心 七 豸'],
+];
+const ROWS = [
+  {y:20, off:10, keys:'qwertyuiop'},
+  {y:92, off:28, keys:'asdfghjkl;'},
+  {y:164,off:64, keys:'zxcvbnm,./'},
+];
+const U=64, W=56;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pos = {};
+ROWS.forEach(r=>[...r.keys].forEach((k,i)=>pos[k]={x:r.off+i*U, y:r.y}));
+const info = {}; KEYS.forEach(k=>info[k[0]]=k);
+const homes = new Set(['a','s','d','f','j','k','l',';']);
+
+function draw(){
+  const svg = document.getElementById('kb'); const NS='http://www.w3.org/2000/svg';
+  svg.innerHTML='';
+  const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;};
+  const defs=el('defs',{});
+  Object.entries(GROUPS).forEach(([g,v])=>{
+    const m=document.createElementNS(NS,'marker');
+    m.setAttribute('id','ah-'+g);m.setAttribute('viewBox','0 0 10 10');m.setAttribute('refX','8');m.setAttribute('refY','5');
+    m.setAttribute('markerWidth','6');m.setAttribute('markerHeight','6');m.setAttribute('orient','auto-start-reverse');
+    const p=document.createElementNS(NS,'path');p.setAttribute('d','M0 0 L10 5 L0 10 Z');p.setAttribute('fill',css(v.color));
+    m.appendChild(p);defs.appendChild(m);
+  });
+  ROWS.forEach(r=>[...r.keys].forEach(k=>{
+    const p=pos[k], i=info[k];
+    const isVowel = !i && !homes.has(k) || k==='a' || k===';' && !i;
+    let fill = css('--vowel'), stroke = css('--line');
+    if(i){fill=css('--card'); stroke=css(GROUPS[i[1]].color);}
+    el('rect',{x:p.x,y:p.y,width:W,height:W,rx:7,fill,stroke,'stroke-width':i?2:1,'stroke-dasharray':homes.has(k)&&(!i||i[1]==='home')?'0':'0'});
+    el('text',{x:p.x+W/2,y:p.y+24,'text-anchor':'middle','font-family':css('--f-mono'),'font-size':17,fill:i?css('--ink'):css('--muted')},k.toUpperCase());
+    if(i) el('text',{x:p.x+W/2,y:p.y+45,'text-anchor':'middle','font-family':css('--f-display'),'font-size':13,fill:css(GROUPS[i[1]].color)},i[3]);
+  }));
+  // home anchors (dashed) for origins used
+  new Set(KEYS.filter(k=>k[2]).map(k=>k[2])).forEach(h=>{
+    const p=pos[h]; el('rect',{x:p.x-3,y:p.y-3,width:W+6,height:W+6,rx:9,fill:'none',stroke:css('--muted'),'stroke-width':1.2,'stroke-dasharray':'4 3'});
+  });
+  KEYS.filter(k=>k[2]).forEach(k=>{
+    const a=pos[k[2]], b=pos[k[0]];
+    const ax=a.x+W/2, ay=a.y+W/2, bx=b.x+W/2, by=b.y+W/2;
+    const dx=bx-ax, dy=by-ay, L=Math.hypot(dx,dy), ux=dx/L, uy=dy/L;
+    const s=14, e=24;
+    el('line',{x1:ax+ux*s,y1:ay+uy*s,x2:bx-ux*e,y2:by-uy*e,stroke:css(GROUPS[k[1]].color),'stroke-width':2.4,'marker-end':`url(#ah-${k[1]})`});
+  });
+  // legend
+  const lg=document.getElementById('legend'); lg.innerHTML='';
+  Object.values(GROUPS).forEach(g=>{const s=document.createElement('span');s.innerHTML=`<i class="sw" style="background:var(${g.color})"></i>${g.label}`;lg.appendChild(s);});
+}
+
+function grid(){
+  const root=document.getElementById('grid'); root.innerHTML='';
+  Object.entries(GROUPS).forEach(([g,v])=>{
+    const h=document.createElement('p');h.className='grp';h.textContent=v.label;root.appendChild(h);
+    const box=document.createElement('div');box.className='grid';
+    KEYS.filter(k=>k[1]===g).forEach(k=>{
+      const c=document.createElement('div');c.className='cell';c.style.borderColor=`var(${v.color})`;
+      const from = k[2]?`${k[2].toUpperCase()}→${k[0].toUpperCase()}`:'原位';
+      c.innerHTML=`<span class="k">${k[0].toUpperCase()}</span><span class="sym" style="color:var(${v.color})">${k[3]}　${k[4]}${k[6]?`<span class="tag" style="color:var(--hl)">${k[6]}</span>`:''}</span><span class="small">${from}</span><span class="eg">${k[5]}</span>`;
+      box.appendChild(c);
+    });
+    root.appendChild(box);
+  });
+}
+draw(); grid();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+
+</body></html>

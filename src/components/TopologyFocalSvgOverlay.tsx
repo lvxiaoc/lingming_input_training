@@ -106,10 +106,6 @@ function collectFocalPoints(conv: CornerConvergenceData): Array<{ x: number; y: 
       pts.push(l.from, l.to);
     }
   }
-  if (conv.negativeBox) {
-    const nb = conv.negativeBox;
-    pts.push({ x: nb.x, y: nb.y }, { x: nb.x + nb.w, y: nb.y + nb.h });
-  }
   if (conv.accentBeads) {
     for (const b of conv.accentBeads) pts.push(b);
   }
@@ -277,8 +273,8 @@ interface TopologyFocalSvgOverlayProps {
 
 /**
  * Pure vector SVG projection of a key's final converged topological focus
- * (little cross ✕/╪, square □/⊓, corner ┌, wing <, negative-space box ⬚,
- * flanking beads ·│·, outer embrace arc ⟯, flick tip ↗).
+ * (little cross ✕/╪, square □/⊓, corner ┌/┐/└, wing </>, down-right tip ↘,
+ * left stride 八↙, cradle ⊔, flanking beads ·│·, outer embrace arc ⟯, flick tip ↗).
  */
 export const TopologyFocalSvgOverlay: React.FC<TopologyFocalSvgOverlayProps> = ({
   focal,
@@ -338,46 +334,6 @@ export const TopologyFocalSvgOverlay: React.FC<TopologyFocalSvgOverlayProps> = (
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {/* Negative-space sheltered window (B key: ⬚) */}
-      {convergence.negativeBox && (() => {
-        const tl = mapPoint(convergence.negativeBox.x, convergence.negativeBox.y);
-        const br = mapPoint(
-          convergence.negativeBox.x + convergence.negativeBox.w,
-          convergence.negativeBox.y + convergence.negativeBox.h
-        );
-        const rx = Math.min(tl.x, br.x);
-        const ry = Math.min(tl.y, br.y);
-        const rw = Math.max(0.4, Math.abs(br.x - tl.x));
-        const rh = Math.max(0.4, Math.abs(br.y - tl.y));
-        return (
-          <g>
-            <rect
-              x={rx}
-              y={ry}
-              width={rw}
-              height={rh}
-              rx={strokeWidth * 0.6}
-              fill={strokeColor}
-              fillOpacity={0.14}
-              stroke={haloColor}
-              strokeWidth={haloW * 0.72}
-              strokeOpacity={0.8}
-            />
-            <rect
-              x={rx}
-              y={ry}
-              width={rw}
-              height={rh}
-              rx={strokeWidth * 0.6}
-              fill="none"
-              stroke={strokeColor}
-              strokeWidth={strokeWidth * 0.85}
-              strokeDasharray={`${(strokeWidth * 2.2).toFixed(2)} ${(strokeWidth * 1.4).toFixed(2)}`}
-            />
-          </g>
-        );
-      })()}
-
       {/* Outer embracing crescent arc (P key: ⟯) */}
       {convergence.embraceArc && (() => {
         const s = mapPoint(convergence.embraceArc.start.x, convergence.embraceArc.start.y);

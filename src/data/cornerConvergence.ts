@@ -68,9 +68,7 @@ export interface CornerConvergenceData {
   cornerArms: MorphBrushStroke[];
   // Optional virtual guide lines connecting stroke anchor points (e.g. 业 top virtual horizontal across the 2 vertical starts)
   virtualLinks?: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }>;
-  // Optional glowing negative-space window sheltered inside/beneath strokes (B key: ⬚ 留白心窗)
-  negativeBox?: { x: number; y: number; w: number; h: number };
-  // Optional contrasting luminous jewel beads flanking a central axis (V key: ·│· 中轴分流珠)
+  // Optional contrasting luminous jewel beads flanking a central axis (V key: ·↓· 中轴分流珠)
   accentBeads?: Array<{ x: number; y: number }>;
   // Optional outer embracing quadratic crescent bracket (P key: ⟯ 右廓外括弧)
   embraceArc?: { start: { x: number; y: number }; ctrl: { x: number; y: number }; end: { x: number; y: number } };
@@ -78,16 +76,15 @@ export interface CornerConvergenceData {
   brushStyle?: ConvergenceBrushStyle;
   // Optional upward/inward flick cue vector (W key: S→W ↑↖ 末锋挑钩)
   flickTip?: { from: { x: number; y: number }; to: { x: number; y: number } };
-  // Optional muscle-resistance collision cue (T key: thrust force slamming into a blocking barrier wall)
+  // Optional muscle-resistance collision cue (T/Y keys: thrust force slamming into a blocking barrier wall)
   resistanceCue?: {
     thrustFrom: { x: number; y: number };
     thrustTo: { x: number; y: number };
-    deflectTo: { x: number; y: number };
     // Normal direction pointing back toward the blocked thrust side for drawing the curved shield shock-arc
     shieldNormal: { x: number; y: number };
     strength: number; // 1.0 normal barrier, 1.45 heavy full-bow shield like 匕
     hasOwnStroke: boolean;
-    // Optional reference strokes (e.g. 撇/提) tinted softly in cool blue-green as non-primary visual anchors
+    // Optional reference strokes (e.g. 撇/提/捺起推段) tinted in cool blue as starting anchor
     referenceStrokes?: MorphBrushStroke[];
   };
   // Full glyph strokes (already visible in full at t=0)
@@ -299,7 +296,6 @@ interface FocusSpecResult {
   vertex: { x: number; y: number };
   cornerArms: MorphBrushStroke[];
   virtualLinks?: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }>;
-  negativeBox?: { x: number; y: number; w: number; h: number };
   accentBeads?: Array<{ x: number; y: number }>;
   embraceArc?: { start: { x: number; y: number }; ctrl: { x: number; y: number }; end: { x: number; y: number } };
   brushStyle?: ConvergenceBrushStyle;
@@ -980,87 +976,44 @@ function detectCrossFocus(
   };
 }
 
-// 4b. N Key: Dual Parallel / 3D-Perspective Twin Rails (‖ vertical walls or top-separated 八 rails)
-function detectNParallelRails(
+// 4b. N Key: J→N (↙) Down-Left Stride (八↙ 左下迈步 — real 撇锋 pointing ↙, 囗 takes bottom-left └ corner)
+function detectNLeftStride(
   node: RadicalMorphNode,
   allStrokes: MorphBrushStroke[],
   sampledLists: Pt2[][]
 ): FocusSpecResult {
-  const sliceDenseFrac = (pts: Pt2[], startFrac: number, endFrac: number): Pt2[] => {
-    if (pts.length <= 2) return pts;
-    const i0 = Math.max(0, Math.min(pts.length - 2, Math.round((pts.length - 1) * startFrac)));
-    const i1 = Math.max(i0 + 1, Math.min(pts.length - 1, Math.round((pts.length - 1) * endFrac)));
-    return pts.slice(i0, i1 + 1);
+  const filterToStroke = (pts: Pt2[], pred: (pt: Pt2) => boolean, fallback: MorphBrushStroke): MorphBrushStroke => {
+    const f = pts.filter(pred);
+    return f.length >= 2 ? toMorphStroke(f) : fallback;
   };
 
-  // Rectangular / dual-pillar radicals on N -> exact parallel left & right vertical rails (‖)
-  const verticalPairSpecs: Record<
-    string,
-    { leftIdx: number; rightIdx: number; rightSliceStart?: number; rightSliceEnd?: number }
-  > = {
-    'n-zi': { leftIdx: 2, rightIdx: 1, rightSliceStart: 1 },
-    'n-wei': { leftIdx: 0, rightIdx: 1, rightSliceStart: 2 },
-    'n-xi': { leftIdx: 3, rightIdx: 4, rightSliceStart: 2 },
-    'n-you': { leftIdx: 3, rightIdx: 4, rightSliceStart: 2 },
-    'n-zhu': { leftIdx: 3, rightIdx: 5, rightSliceStart: 0, rightSliceEnd: 3 },
-  };
-
-  const vSpec = verticalPairSpecs[node.id];
-  if (vSpec && vSpec.leftIdx < allStrokes.length && vSpec.rightIdx < allStrokes.length) {
-    const leftStroke = allStrokes[vSpec.leftIdx];
-    const rightOrig = allStrokes[vSpec.rightIdx];
-    const startIdx = vSpec.rightSliceStart ?? 0;
-    const endIdx = vSpec.rightSliceEnd ?? rightOrig.points.length;
-    const rightSlice = rightOrig.points.slice(startIdx, endIdx);
-    const rightStroke: MorphBrushStroke =
-      rightSlice.length >= 2
-        ? { dunbiStart: false, flickEnd: false, points: rightSlice.map((p) => ({ ...p, p: Math.max(0.76, p.p) })) }
-        : rightOrig;
-    const arms = [leftStroke, rightStroke];
+  if (node.id === 'n-wei' && sampledLists.length >= 3) {
+    // 囗: bottom-left └ corner formed by lower half of left wall + left half of bottom bar
+    const leftLower = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.48, allStrokes[0]);
+    const botLeft = filterToStroke(sampledLists[2], (pt) => pt.x <= 0.52, allStrokes[2]);
     return {
       targetMode: 'shape_target',
-      vertex: centroidOfStrokes(arms),
-      cornerArms: arms,
+      vertex: { x: 0.19, y: 0.84 },
+      cornerArms: [leftLower, botLeft],
       shapeType: 'a_frame',
-      shapeSymbol: '‖',
-      shapeLabel: '平行双竖 ‖',
+      shapeSymbol: '八↙',
+      shapeLabel: '左下折角 八↙',
     };
   }
 
-  // Perspective-extending twin rails (八 / 丷): keep tops cleanly separated like 3D receding parallel rails
-  if (sampledLists.length >= 2) {
-    let leftPts = sampledLists[0];
-    let rightPts = sampledLists[1];
+  // ⺌: stroke [0] slopes down-right (↘), whereas stroke [1] sweeps down-left (↙)
+  const pieIdx = node.id === 'n-xiaotou' ? 1 : 0;
+  const targetStroke = allStrokes[pieIdx] ?? allStrokes[0];
+  const pts = targetStroke.points;
+  const tip = pts[pts.length - 1] ?? { x: 0.25, y: 0.75 };
 
-    if (node.id === 'n-ren') {
-      leftPts = sliceDenseFrac(sampledLists[0], 0.42, 1.0);
-      rightPts = sliceDenseFrac(sampledLists[1], 0.18, 1.0);
-    } else if (node.id === 'n-he' || node.id === 'n-shi') {
-      leftPts = sliceDenseFrac(sampledLists[0], 0.26, 1.0);
-      rightPts = sliceDenseFrac(sampledLists[1], 0.26, 1.0);
-    } else if (node.id === 'n-wu') {
-      rightPts = sliceDenseFrac(sampledLists[1], 0.0, 0.7);
-    }
-
-    const arms = [toMorphStroke(leftPts), toMorphStroke(rightPts)];
-    return {
-      targetMode: 'shape_target',
-      vertex: centroidOfStrokes(arms),
-      cornerArms: arms,
-      shapeType: 'a_frame',
-      shapeSymbol: '八',
-      shapeLabel: '透视平行轨 八',
-    };
-  }
-
-  const fallback = node.coreStrokes.length > 0 ? node.coreStrokes : allStrokes.slice(0, 1);
   return {
     targetMode: 'shape_target',
-    vertex: centroidOfStrokes(fallback),
-    cornerArms: fallback,
+    vertex: { x: tip.x, y: tip.y },
+    cornerArms: [{ ...targetStroke, flickEnd: true }],
     shapeType: 'a_frame',
-    shapeSymbol: '‖',
-    shapeLabel: '双轨平行 ‖',
+    shapeSymbol: '八↙',
+    shapeLabel: '左下迈步 八↙',
   };
 }
 
@@ -1161,30 +1114,89 @@ function detectXBottomLeftCorner(
   };
 }
 
-// 4d. B Key: Sheltered Negative-Space Chamber + F→B (↘) Diagonal Light Press (⬚ 黑挤白显)
-function detectBNegativeWindow(node: RadicalMorphNode): FocusSpecResult {
-  const B_WINDOWS: Record<string, { x: number; y: number; w: number; h: number }> = {
-    'b-mi': { x: 0.22, y: 0.37, w: 0.52, h: 0.26 },
-    'b-men': { x: 0.30, y: 0.29, w: 0.41, h: 0.51 },
-    'b-li': { x: 0.28, y: 0.37, w: 0.44, h: 0.37 },
-    'b-chong': { x: 0.29, y: 0.39, w: 0.40, h: 0.16 },
-    'b-yi': { x: 0.34, y: 0.21, w: 0.32, h: 0.23 },
-    'b-ji': { x: 0.24, y: 0.27, w: 0.49, h: 0.46 },
-    'b-yu': { x: 0.28, y: 0.29, w: 0.42, h: 0.32 },
-    'b-xin': { x: 0.28, y: 0.27, w: 0.44, h: 0.17 },
-    'b-chen': { x: 0.27, y: 0.45, w: 0.45, h: 0.15 },
-    'b-lizi': { x: 0.28, y: 0.26, w: 0.42, h: 0.22 },
+// 4d. B Key: F→B (↘) Bottom-Right Pointed Tip / Corner (↘ 右下按尖 — real dots, 捺, or ┘ corner pointing bottom-right)
+function detectBDownRightTip(
+  node: RadicalMorphNode,
+  allStrokes: MorphBrushStroke[],
+  sampledLists: Pt2[][]
+): FocusSpecResult {
+  const filterToStroke = (pts: Pt2[], pred: (pt: Pt2) => boolean, fallback: MorphBrushStroke): MorphBrushStroke => {
+    const f = pts.filter(pred);
+    return f.length >= 2 ? toMorphStroke(f) : fallback;
   };
-  const box = B_WINDOWS[node.id] ?? { x: 0.28, y: 0.32, w: 0.44, h: 0.34 };
+
+  // 彐, 肀, 隶, 臣 -> real bottom-right ┘ corner!
+  if (node.id === 'b-ji' && sampledLists.length >= 3) {
+    const bot = filterToStroke(sampledLists[2], (pt) => pt.x >= 0.44, allStrokes[2]);
+    const right = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.46, allStrokes[0]);
+    return {
+      targetMode: 'shape_target',
+      vertex: { x: 0.76, y: 0.77 },
+      cornerArms: [bot, right],
+      brushStyle: 'b_diagonal_light',
+      shapeType: 'top_canopy',
+      shapeSymbol: '↘',
+      shapeLabel: '右下折角 ↘',
+    };
+  }
+  if (node.id === 'b-yu' && sampledLists.length >= 3) {
+    const bot = filterToStroke(sampledLists[2], (pt) => pt.x >= 0.44, allStrokes[2]);
+    const right = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.42, allStrokes[0]);
+    return {
+      targetMode: 'shape_target',
+      vertex: { x: 0.73, y: 0.64 },
+      cornerArms: [bot, right],
+      brushStyle: 'b_diagonal_light',
+      shapeType: 'top_canopy',
+      shapeSymbol: '↘',
+      shapeLabel: '右下折角 ↘',
+    };
+  }
+  if (node.id === 'b-lizi' && sampledLists.length >= 3) {
+    const bot = filterToStroke(sampledLists[2], (pt) => pt.x >= 0.44, allStrokes[2]);
+    const right = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.34, allStrokes[0]);
+    return {
+      targetMode: 'shape_target',
+      vertex: { x: 0.72, y: 0.5 },
+      cornerArms: [bot, right],
+      brushStyle: 'b_diagonal_light',
+      shapeType: 'top_canopy',
+      shapeSymbol: '↘',
+      shapeLabel: '右下折角 ↘',
+    };
+  }
+  if (node.id === 'b-chen' && sampledLists.length >= 5) {
+    const bot = filterToStroke(sampledLists[4], (pt) => pt.x >= 0.46, allStrokes[4]);
+    const right = filterToStroke(sampledLists[3], (pt) => pt.x >= 0.66 && pt.y >= 0.41, allStrokes[3]);
+    return {
+      targetMode: 'shape_target',
+      vertex: { x: 0.75, y: 0.62 },
+      cornerArms: [bot, right],
+      brushStyle: 'b_diagonal_light',
+      shapeType: 'top_canopy',
+      shapeSymbol: '↘',
+      shapeLabel: '右下折角 ↘',
+    };
+  }
+
+  // 虫 -> trailing bottom-right dot [5]; 乂 -> sweeping down-right 捺 [1]; 冖/门/立/辛 -> opening dot [0]
+  let tipStroke = allStrokes[0];
+  if (node.id === 'b-chong' && allStrokes.length >= 6) {
+    tipStroke = allStrokes[5];
+  } else if (node.id === 'b-yi' && allStrokes.length >= 2) {
+    tipStroke = allStrokes[1];
+  }
+
+  const pts = tipStroke.points;
+  const endPt = pts[pts.length - 1] ?? { x: 0.5, y: 0.5 };
   return {
     targetMode: 'shape_target',
-    vertex: { x: box.x + box.w * 0.5, y: box.y + box.h * 0.5 },
-    cornerArms: [],
-    negativeBox: box,
+    vertex: { x: endPt.x, y: endPt.y },
+    cornerArms: [tipStroke],
     brushStyle: 'b_diagonal_light',
     shapeType: 'top_canopy',
-    shapeSymbol: '⬚',
-    shapeLabel: '黑挤白显 ⬚',
+    shapeSymbol: '↘',
+    shapeLabel: '右下按尖 ↘',
   };
 }
 
@@ -1380,7 +1392,7 @@ function detectVSplitBeads(
   };
 }
 
-// 4f. C Key: D→C (↓↷) Round-Turn Upward Cradle (⊔ 圆转兜底 — round-bellied floor vs D's square hood 冂!)
+// 4f. C Key: D→C (↓↷) Upward-Open Bottom Cradle (⊔ 卷底兜底 — real bottom cradling strokes, zero dashed virtualLinks)
 function detectCUpwardCradle(
   node: RadicalMorphNode,
   allStrokes: MorphBrushStroke[],
@@ -1392,7 +1404,6 @@ function detectCUpwardCradle(
   };
 
   let arms: MorphBrushStroke[] = [];
-  let virtualLinks: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }> | undefined;
 
   if (node.id === 'c-ji' && allStrokes.length >= 2) {
     arms = [allStrokes[1]];
@@ -1412,32 +1423,22 @@ function detectCUpwardCradle(
     arms = [allStrokes[0], base, allStrokes[1]];
   } else if (node.id === 'c-ba' && allStrokes.length >= 2) {
     arms = [allStrokes[0], allStrokes[1]];
-    virtualLinks = [{ from: { x: 0.40, y: 0.62 }, to: { x: 0.55, y: 0.64 } }];
-  } else if (node.id === 'c-bei' && sampledLists.length >= 2) {
-    const leftW = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.30, allStrokes[0]);
-    const rightW = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.67 && pt.y >= 0.30, allStrokes[1]);
-    arms = [leftW, rightW];
-    virtualLinks = [{ from: { x: 0.30, y: 0.62 }, to: { x: 0.70, y: 0.61 } }];
-  } else if (node.id === 'c-ye' && sampledLists.length >= 2) {
-    const rightW = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.68, allStrokes[1]);
-    arms = [allStrokes[0], rightW];
-    virtualLinks = [{ from: { x: 0.28, y: 0.68 }, to: { x: 0.70, y: 0.68 } }];
+  } else if (node.id === 'c-bei' && sampledLists.length >= 4) {
+    const leftLeg = filterToStroke(sampledLists[2], (pt) => pt.y >= 0.56, allStrokes[2]);
+    arms = [leftLeg, allStrokes[3]];
+  } else if (node.id === 'c-ye' && sampledLists.length >= 6) {
+    const leftLeg = filterToStroke(sampledLists[4], (pt) => pt.y >= 0.6, allStrokes[4]);
+    arms = [leftLeg, allStrokes[5]];
   } else if (node.id === 'c-ma' && sampledLists.length >= 9) {
-    const leftT = filterToStroke(sampledLists[4], (pt) => pt.y >= 0.44, allStrokes[4]);
-    const rightT = filterToStroke(sampledLists[8], (pt) => pt.y >= 0.44, allStrokes[8]);
+    const leftT = filterToStroke(sampledLists[4], (pt) => pt.y >= 0.5, allStrokes[4]);
+    const rightT = filterToStroke(sampledLists[8], (pt) => pt.y >= 0.5, allStrokes[8]);
     arms = [leftT, rightT];
-    virtualLinks = [{ from: { x: 0.41, y: 0.86 }, to: { x: 0.70, y: 0.86 } }];
   } else if (node.id === 'c-qi' && sampledLists.length >= 3) {
-    const leftL = filterToStroke(sampledLists[1], (pt) => pt.y >= 0.36, allStrokes[1]);
-    const rightL = filterToStroke(sampledLists[2], (pt) => pt.y >= 0.36, allStrokes[2]);
+    const leftL = filterToStroke(sampledLists[1], (pt) => pt.y >= 0.42, allStrokes[1]);
+    const rightL = filterToStroke(sampledLists[2], (pt) => pt.y >= 0.42, allStrokes[2]);
     arms = [leftL, rightL];
-    virtualLinks = [{ from: { x: 0.24, y: 0.84 }, to: { x: 0.64, y: 0.86 } }];
   } else if (node.id === 'c-si' && allStrokes.length >= 3) {
-    arms = [allStrokes[2]];
-    virtualLinks = [
-      { from: { x: 0.34, y: 0.62 }, to: { x: 0.28, y: 0.82 } },
-      { from: { x: 0.64, y: 0.58 }, to: { x: 0.72, y: 0.69 } },
-    ];
+    arms = [{ ...allStrokes[2], dunbiStart: true, flickEnd: true }];
   } else {
     arms = node.coreStrokes.length ? node.coreStrokes : allStrokes.slice(0, 1);
   }
@@ -1446,16 +1447,15 @@ function detectCUpwardCradle(
     targetMode: 'shape_target',
     vertex: centroidOfStrokes(arms),
     cornerArms: arms,
-    virtualLinks,
     brushStyle: 'c_round_cradle',
     shapeType: 'fold_hook',
     shapeSymbol: '⊔',
-    shapeLabel: '圆转兜底 ⊔',
+    shapeLabel: '卷底兜底 ⊔',
   };
 }
 
-// 4g. G Key: Right-Wall Rebound Frame (コ 右壁回弹框 — open LEFT, solid RIGHT wall bouncing index back to F!)
-function detectGRightRebound(
+// 4g. G Key: F→G (→) Right-Pointing Corner (┐ > 向右拐角 — exact mirror of H's ┌ <, zero virtualLinks!)
+function detectGRightCorner(
   node: RadicalMorphNode,
   allStrokes: MorphBrushStroke[],
   sampledLists: Pt2[][]
@@ -1465,67 +1465,180 @@ function detectGRightRebound(
     return f.length >= 2 ? toMorphStroke(f) : fallback;
   };
 
-  let arms: MorphBrushStroke[] = [];
-  let virtualLinks: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }> | undefined;
+  if (node.id === 'g-si' && sampledLists.length >= 2) {
+    const baseTip = filterToStroke(sampledLists[0], (pt) => pt.x >= 0.44 && pt.y >= 0.64, allStrokes[0]);
+    const dotTop = filterToStroke(sampledLists[1], (pt) => pt.y <= 0.68, allStrokes[1]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.74, y: 0.65 },
+      cornerArms: [baseTip, dotTop],
+      shapeType: 'wing_angle',
+      shapeSymbol: '>',
+      shapeLabel: '向右锐角 >',
+    };
+  }
 
-  if (node.id === 'g-gong' && allStrokes.length >= 1) {
-    arms = [allStrokes[0]];
-  } else if (node.id === 'g-gen' && allStrokes.length >= 2) {
-    arms = [allStrokes[0], allStrokes[1]];
-  } else if (node.id === 'g-tian' && sampledLists.length >= 2) {
-    const bot = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.76, allStrokes[0]);
-    arms = [allStrokes[1], bot];
-  } else if (node.id === 'g-you' && allStrokes.length >= 5) {
-    arms = [allStrokes[1], allStrokes[4]];
-  } else if (node.id === 'g-dian' && allStrokes.length >= 4) {
-    arms = [allStrokes[1], allStrokes[3]];
-  } else if (node.id === 'g-shen' && allStrokes.length >= 4) {
-    arms = [allStrokes[1], allStrokes[3]];
-  } else if (node.id === 'g-yu' && allStrokes.length >= 7) {
-    arms = [allStrokes[1], allStrokes[6]];
-  } else if (node.id === 'g-gongzi' && sampledLists.length >= 3) {
-    const topL = filterToStroke(sampledLists[0], (pt) => pt.x <= 0.51, allStrokes[0]);
-    const botL = filterToStroke(sampledLists[2], (pt) => pt.x <= 0.51, allStrokes[2]);
-    arms = [topL, allStrokes[1], botL];
-  } else if (node.id === 'g-feng' && sampledLists.length >= 4) {
-    const topL = filterToStroke(sampledLists[0], (pt) => pt.x <= 0.51, allStrokes[0]);
-    const midV = filterToStroke(sampledLists[3], (pt) => pt.y >= 0.25 && pt.y <= 0.67, allStrokes[3]);
-    const botL = filterToStroke(sampledLists[2], (pt) => pt.x <= 0.51, allStrokes[2]);
-    arms = [topL, midV, botL];
-  } else if (node.id === 'g-erdao' && allStrokes.length >= 1) {
-    const upperLoop: MorphBrushStroke = {
+  if (node.id === 'g-yao' && sampledLists.length >= 3) {
+    const baseTip = filterToStroke(sampledLists[1], (pt) => pt.y >= 0.68 && pt.x >= 0.46, allStrokes[1]);
+    const dotTop = filterToStroke(sampledLists[2], (pt) => pt.y <= 0.75, allStrokes[2]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.75, y: 0.72 },
+      cornerArms: [baseTip, dotTop],
+      shapeType: 'wing_angle',
+      shapeSymbol: '>',
+      shapeLabel: '向右锐角 >',
+    };
+  }
+
+  if (node.id === 'g-erdao' && allStrokes.length >= 1) {
+    const upperBend: MorphBrushStroke = {
       dunbiStart: false,
       flickEnd: false,
       points: allStrokes[0].points.slice(0, 3).map((p) => ({ ...p, p: Math.max(0.76, p.p) })),
     };
-    arms = [upperLoop];
-    virtualLinks = [{ from: { x: 0.38, y: 0.44 }, to: { x: 0.52, y: 0.44 } }];
-  } else if (node.id === 'g-qi' && sampledLists.length >= 4) {
-    const topBar = filterToStroke(sampledLists[3], (pt) => pt.x <= 0.74, allStrokes[3]);
-    arms = [topBar, allStrokes[0]];
-    virtualLinks = [{ from: { x: 0.73, y: 0.25 }, to: { x: 0.72, y: 0.41 } }];
-  } else if (node.id === 'g-si' && sampledLists.length >= 2) {
-    const botBar = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.65, allStrokes[0]);
-    const rightWall = filterToStroke(sampledLists[1], (pt) => pt.y <= 0.68, allStrokes[1]);
-    arms = [rightWall, botBar];
-    virtualLinks = [{ from: { x: 0.36, y: 0.50 }, to: { x: 0.65, y: 0.50 } }];
-  } else if (node.id === 'g-yao' && sampledLists.length >= 2) {
-    const topBar = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.40, allStrokes[0]);
-    const botBar = filterToStroke(sampledLists[1], (pt) => pt.y >= 0.71, allStrokes[1]);
-    arms = [topBar, botBar];
-    virtualLinks = [{ from: { x: 0.60, y: 0.42 }, to: { x: 0.74, y: 0.72 } }];
-  } else {
-    arms = node.coreStrokes.length ? node.coreStrokes : allStrokes.slice(0, 1);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.68, y: 0.18 },
+      cornerArms: [upperBend],
+      shapeType: 'wing_angle',
+      shapeSymbol: '>',
+      shapeLabel: '向右拐角 ┐',
+    };
   }
 
+  if (node.id === 'g-gong' && sampledLists.length >= 1) {
+    const corner = filterToStroke(sampledLists[0], (pt) => pt.x >= 0.42 && pt.y <= 0.39, allStrokes[0]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.7, y: 0.18 },
+      cornerArms: [corner],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-tian' && sampledLists.length >= 2) {
+    const corner = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.46 && pt.y <= 0.56, allStrokes[1]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.78, y: 0.21 },
+      cornerArms: [corner],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-you' && sampledLists.length >= 2) {
+    const corner = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.46 && pt.y <= 0.66, allStrokes[1]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.78, y: 0.37 },
+      cornerArms: [corner],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-dian' && sampledLists.length >= 2) {
+    const corner = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.46 && pt.y <= 0.55, allStrokes[1]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.76, y: 0.27 },
+      cornerArms: [corner],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-shen' && sampledLists.length >= 2) {
+    const corner = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.46 && pt.y <= 0.55, allStrokes[1]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.78, y: 0.27 },
+      cornerArms: [corner],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-gen' && sampledLists.length >= 1) {
+    const corner = filterToStroke(sampledLists[0], (pt) => pt.x >= 0.44, allStrokes[0]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.72, y: 0.17 },
+      cornerArms: [corner],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-qi' && sampledLists.length >= 2) {
+    const corner = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.36 && pt.y <= 0.78, allStrokes[1]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.64, y: 0.55 },
+      cornerArms: [corner],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-yu' && sampledLists.length >= 2) {
+    const corner = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.44 && pt.y <= 0.64, allStrokes[1]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.74, y: 0.41 },
+      cornerArms: [corner],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-gongzi' && sampledLists.length >= 2) {
+    // 工: 左臂 + 下臂 组成的 ┐
+    const leftArm = filterToStroke(sampledLists[0], (pt) => pt.x <= 0.51, allStrokes[0]);
+    const downArm = filterToStroke(sampledLists[1], (pt) => pt.y <= 0.58, allStrokes[1]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.5, y: 0.26 },
+      cornerArms: [leftArm, downArm],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  if (node.id === 'g-feng' && sampledLists.length >= 4) {
+    // 丰: 上横左臂 + 中竖下臂 组成的 ┐
+    const leftArm = filterToStroke(sampledLists[0], (pt) => pt.x <= 0.51, allStrokes[0]);
+    const downArm = filterToStroke(sampledLists[3], (pt) => pt.y >= 0.25 && pt.y <= 0.58, allStrokes[3]);
+    return {
+      targetMode: 'point_corner',
+      vertex: { x: 0.5, y: 0.26 },
+      cornerArms: [leftArm, downArm],
+      shapeType: 'right_angle',
+      shapeSymbol: '┐',
+      shapeLabel: '向右拐角 ┐',
+    };
+  }
+
+  const fallback = node.coreStrokes.length ? node.coreStrokes : allStrokes.slice(0, 1);
   return {
-    targetMode: 'shape_target',
-    vertex: centroidOfStrokes(arms),
-    cornerArms: arms,
-    virtualLinks,
-    shapeType: 'loop_turn',
-    shapeSymbol: 'コ',
-    shapeLabel: '右壁回弹框 コ',
+    targetMode: 'point_corner',
+    vertex: centroidOfStrokes(fallback),
+    cornerArms: fallback,
+    shapeType: 'right_angle',
+    shapeSymbol: '┐',
+    shapeLabel: '向右拐角 ┐',
   };
 }
 
@@ -1728,18 +1841,12 @@ function detectWSilkCurve(
     flickTip = { from: { x: 0.74, y: 0.60 }, to: { x: 0.62, y: 0.49 } };
   } else if (node.id === 'w-he' && allStrokes.length >= 5) {
     arms = [allStrokes[0], { ...allStrokes[4], flickEnd: true }];
-    virtualLinks = [{ from: { x: 0.26, y: 0.27 }, to: { x: 0.52, y: 0.47 } }];
     flickTip = { from: { x: 0.38, y: 0.24 }, to: { x: 0.22, y: 0.28 } };
   } else if (node.id === 'w-yao' && allStrokes.length >= 4) {
     arms = [allStrokes[0], { ...allStrokes[3], flickEnd: true }];
-    virtualLinks = [{ from: { x: 0.26, y: 0.28 }, to: { x: 0.51, y: 0.49 } }];
     flickTip = { from: { x: 0.38, y: 0.25 }, to: { x: 0.22, y: 0.29 } };
   } else if (node.id === 'w-quan' && allStrokes.length >= 4) {
     arms = [allStrokes[3], { ...allStrokes[2], flickEnd: true }];
-    virtualLinks = [
-      { from: { x: 0.64, y: 0.20 }, to: { x: 0.28, y: 0.47 } },
-      { from: { x: 0.28, y: 0.47 }, to: { x: 0.50, y: 0.48 } },
-    ];
     flickTip = { from: { x: 0.74, y: 0.30 }, to: { x: 0.60, y: 0.16 } };
   } else {
     arms = [{ ...allStrokes[0], flickEnd: true }];
@@ -1876,12 +1983,11 @@ function detectKeyGestureFocus(
         cornerArms: [allStrokes[0], naTopRed, allStrokes[2]],
         shapeType: 'slant_blade',
         shapeSymbol: '⊢',
-        shapeLabel: '抗阻斜推 ⊢',
+        shapeLabel: '左上推墙 ⊢',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.84, y: 0.84 },
           thrustTo: { x: 0.54, y: 0.54 },
-          deflectTo: { x: 0.68, y: 0.68 },
           shieldNormal: { x: 0.71, y: 0.71 },
           strength: 1.25,
           hasOwnStroke: true,
@@ -1901,12 +2007,11 @@ function detectKeyGestureFocus(
         cornerArms: [allStrokes[0], naTopRed, allStrokes[2], allStrokes[3]],
         shapeType: 'slant_blade',
         shapeSymbol: '⊢',
-        shapeLabel: '双横抗阻 ⊢',
+        shapeLabel: '左上推墙 ⊢',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.84, y: 0.85 },
           thrustTo: { x: 0.54, y: 0.55 },
-          deflectTo: { x: 0.68, y: 0.69 },
           shieldNormal: { x: 0.71, y: 0.71 },
           strength: 1.3,
           hasOwnStroke: true,
@@ -1934,12 +2039,11 @@ function detectKeyGestureFocus(
         ],
         shapeType: 'slant_blade',
         shapeSymbol: '⊢',
-        shapeLabel: '绞结抗阻 ⊢',
+        shapeLabel: '左上推墙 ⊢',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.82, y: 0.84 },
           thrustTo: { x: 0.55, y: 0.57 },
-          deflectTo: { x: 0.68, y: 0.7 },
           shieldNormal: { x: 0.71, y: 0.71 },
           strength: 1.25,
           hasOwnStroke: true,
@@ -1960,12 +2064,11 @@ function detectKeyGestureFocus(
         cornerArms: [allStrokes[0], wanGouWallRed, allStrokes[2], allStrokes[3]],
         shapeType: 'wrap_arc',
         shapeSymbol: '⊢',
-        shapeLabel: '弯檐抗阻 ⊢',
+        shapeLabel: '左上推墙 ⊢',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.84, y: 0.82 },
           thrustTo: { x: 0.57, y: 0.55 },
-          deflectTo: { x: 0.7, y: 0.68 },
           shieldNormal: { x: 0.71, y: 0.71 },
           strength: 1.32,
           hasOwnStroke: true,
@@ -1995,12 +2098,11 @@ function detectKeyGestureFocus(
         ],
         shapeType: 'slant_blade',
         shapeSymbol: '⊢',
-        shapeLabel: '双壁羽栏 ⊢',
+        shapeLabel: '左上推墙 ⊢',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.84, y: 0.82 },
           thrustTo: { x: 0.58, y: 0.54 },
-          deflectTo: { x: 0.71, y: 0.68 },
           shieldNormal: { x: 0.71, y: 0.71 },
           strength: 1.32,
           hasOwnStroke: false,
@@ -2021,12 +2123,11 @@ function detectKeyGestureFocus(
         cornerArms: [allStrokes[0], bottomBarRed, allStrokes[2], allStrokes[3]],
         shapeType: 'slant_blade',
         shapeSymbol: '⊢',
-        shapeLabel: '三横阻壁 ⊢',
+        shapeLabel: '左上推墙 ⊢',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.84, y: 0.8 },
           thrustTo: { x: 0.54, y: 0.5 },
-          deflectTo: { x: 0.68, y: 0.65 },
           shieldNormal: { x: 0.71, y: 0.71 },
           strength: 1.25,
           hasOwnStroke: false,
@@ -2041,12 +2142,11 @@ function detectKeyGestureFocus(
       cornerArms: allStrokes,
       shapeType: 'slant_blade',
       shapeSymbol: '⊢',
-      shapeLabel: '三横阻壁 ⊢',
+      shapeLabel: '左上推墙 ⊢',
       brushStyle: 't_resistance_block',
       resistanceCue: {
         thrustFrom: { x: 0.84, y: 0.8 },
         thrustTo: { x: 0.54, y: 0.5 },
-        deflectTo: { x: 0.68, y: 0.65 },
         shieldNormal: { x: 0.71, y: 0.71 },
         strength: 1.25,
         hasOwnStroke: false,
@@ -2074,9 +2174,9 @@ function detectKeyGestureFocus(
     return detectCUpwardCradle(node, allStrokes, sampledLists);
   }
 
-  // G: Right-Wall Rebound Frame (コ — left-open, solid right wall bouncing left index back to F)
+  // G: Right-Pointing Corner (┐ > — exact mirror of H's ┌ <)
   if (key === 'g') {
-    return detectGRightRebound(node, allStrokes, sampledLists);
+    return detectGRightCorner(node, allStrokes, sampledLists);
   }
 
   // K: Unified single vertical (竖 │) or vertical-pie (竖撇 丿)
@@ -2138,9 +2238,9 @@ function detectKeyGestureFocus(
     };
   }
 
-  // B: Sheltered Negative-Space Chamber (⬚ 留白心窗)
+  // B: Bottom-Right Pointed Tip / Corner (↘ 右下按尖)
   if (key === 'b') {
-    return detectBNegativeWindow(node);
+    return detectBDownRightTip(node, allStrokes, sampledLists);
   }
 
   // V: Vertical Parting Axis + Flanking Contrast Beads (·│· 中轴分流珠)
@@ -2177,12 +2277,11 @@ function detectKeyGestureFocus(
         cornerArms: [tiRestRed, allStrokes[1], allStrokes[2]],
         shapeType: 'slant_blade',
         shapeSymbol: '⊣',
-        shapeLabel: '竖壁挡路 ⊣',
+        shapeLabel: '右上推墙 ⊣',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.24, y: 0.74 },
           thrustTo: { x: 0.49, y: 0.5 },
-          deflectTo: { x: 0.37, y: 0.62 },
           shieldNormal: { x: -0.78, y: 0.62 },
           strength: 1.2,
           hasOwnStroke: true,
@@ -2204,12 +2303,11 @@ function detectKeyGestureFocus(
         cornerArms: [allStrokes[0], topVertRed, rightHookRed],
         shapeType: 'wrap_arc',
         shapeSymbol: '⊣',
-        shapeLabel: '强弓阻力壁 ⊣',
+        shapeLabel: '右上推墙 ⊣',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.22, y: 0.8 },
           thrustTo: { x: 0.44, y: 0.58 },
-          deflectTo: { x: 0.33, y: 0.7 },
           shieldNormal: { x: -0.76, y: 0.65 },
           strength: 1.5,
           hasOwnStroke: true,
@@ -2230,12 +2328,11 @@ function detectKeyGestureFocus(
         cornerArms: [allStrokes[0], allStrokes[1], lowPieRestRed, allStrokes[3]],
         shapeType: 'slant_blade',
         shapeSymbol: '⊣',
-        shapeLabel: '斜堤钩壁 ⊣',
+        shapeLabel: '右上推墙 ⊣',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.22, y: 0.82 },
           thrustTo: { x: 0.48, y: 0.54 },
-          deflectTo: { x: 0.35, y: 0.68 },
           shieldNormal: { x: -0.71, y: 0.71 },
           strength: 1.25,
           hasOwnStroke: true,
@@ -2262,12 +2359,11 @@ function detectKeyGestureFocus(
         ],
         shapeType: 'slant_blade',
         shapeSymbol: '⊣',
-        shapeLabel: '横栏阻框 ⊣',
+        shapeLabel: '右上推墙 ⊣',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.18, y: 0.84 },
           thrustTo: { x: 0.45, y: 0.55 },
-          deflectTo: { x: 0.32, y: 0.7 },
           shieldNormal: { x: -0.71, y: 0.71 },
           strength: 1.28,
           hasOwnStroke: true,
@@ -2288,12 +2384,11 @@ function detectKeyGestureFocus(
         cornerArms: [fullNa],
         shapeType: 'slant_blade',
         shapeSymbol: '⊣',
-        shapeLabel: '斜堤挡路 ⊣',
+        shapeLabel: '右上推墙 ⊣',
         brushStyle: 't_resistance_block',
         resistanceCue: {
           thrustFrom: { x: 0.26, y: 0.72 },
           thrustTo: { x: 0.47, y: 0.51 },
-          deflectTo: { x: 0.37, y: 0.63 },
           shieldNormal: { x: -0.71, y: 0.71 },
           strength: 1.15,
           hasOwnStroke: false,
@@ -2312,12 +2407,11 @@ function detectKeyGestureFocus(
       cornerArms: [fullDian],
       shapeType: 'slant_blade',
       shapeSymbol: '⊣',
-      shapeLabel: '横斜阻壁 ⊣',
+      shapeLabel: '右上推墙 ⊣',
       brushStyle: 't_resistance_block',
       resistanceCue: {
         thrustFrom: { x: clamp01(midPt.x - 0.22), y: clamp01(midPt.y + 0.22) },
         thrustTo: { x: clamp01(midPt.x - 0.02), y: clamp01(midPt.y + 0.02) },
-        deflectTo: { x: clamp01(midPt.x - 0.12), y: clamp01(midPt.y + 0.14) },
         shieldNormal: { x: -0.71, y: 0.71 },
         strength: 1.05,
         hasOwnStroke: false,
@@ -2466,9 +2560,9 @@ function detectKeyGestureFocus(
     };
   }
 
-  // N: Dual Parallel / 3D Perspective Twin Rails (‖ / 八)
+  // N: J→N (↙) Down-Left Stride (八↙ 左下迈步)
   if (key === 'n') {
-    return detectNParallelRails(node, allStrokes, sampledLists);
+    return detectNLeftStride(node, allStrokes, sampledLists);
   }
 
   // R default & fallback
@@ -2597,21 +2691,7 @@ export function buildCornerConvergenceData(
         targetPts.push(bead);
       }
     }
-    if (focus.negativeBox) {
-      const { x, y, w, h } = focus.negativeBox;
-      // Seed the 4 corners & edge midpoints of the sheltered negative-space window so outer strokes drain inward into it
-      targetPts.push(
-        { x, y },
-        { x: x + w * 0.5, y },
-        { x: x + w, y },
-        { x: x + w, y: y + h * 0.5 },
-        { x: x + w, y: y + h },
-        { x: x + w * 0.5, y: y + h },
-        { x, y: y + h },
-        { x, y: y + h * 0.5 }
-      );
-    }
-    const seedRadius = focus.negativeBox ? 0.075 : 0.048;
+    const seedRadius = 0.048;
     if (targetPts.length > 0) {
       graphNodes.forEach((gn) => {
         for (const tp of targetPts) {
@@ -2771,7 +2851,7 @@ export function buildCornerConvergenceData(
     };
   });
 
-  // If the entire glyph already IS the focus shape (or negativeBox/virtual-only focus),
+  // If the entire glyph already IS the focus shape (or virtual-only focus),
   // spawn balanced inward pulse streams from both ends of each stroke toward its center/focus so energy still gathers crisply.
   if (flowStreams.length === 0) {
     const fallbackStrokes = focus.cornerArms.length > 0 ? focus.cornerArms : fullStrokes;
@@ -2814,7 +2894,6 @@ export function buildCornerConvergenceData(
     cornerVertex: focus.vertex,
     cornerArms: focus.cornerArms,
     virtualLinks: focus.virtualLinks,
-    negativeBox: focus.negativeBox,
     accentBeads: focus.accentBeads,
     embraceArc: focus.embraceArc,
     brushStyle: focus.brushStyle,

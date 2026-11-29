@@ -636,13 +636,6 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
               considerPt(lnk.to.x, lnk.to.y);
             }
           }
-          if (conv.negativeBox) {
-            const { x, y, w, h } = conv.negativeBox;
-            considerPt(x, y);
-            considerPt(x + w, y);
-            considerPt(x, y + h);
-            considerPt(x + w, y + h);
-          }
           if (conv.accentBeads) {
             for (const b of conv.accentBeads) considerPt(b.x, b.y);
           }
@@ -658,7 +651,6 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
           if (conv.resistanceCue) {
             considerPt(conv.resistanceCue.thrustFrom.x, conv.resistanceCue.thrustFrom.y);
             considerPt(conv.resistanceCue.thrustTo.x, conv.resistanceCue.thrustTo.y);
-            considerPt(conv.resistanceCue.deflectTo.x, conv.resistanceCue.deflectTo.y);
             if (conv.resistanceCue.referenceStrokes) {
               for (const rs of conv.resistanceCue.referenceStrokes) {
                 for (const pt of rs.points) considerPt(pt.x, pt.y);

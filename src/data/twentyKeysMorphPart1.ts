@@ -650,7 +650,7 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 4. T · 阻力受阻 ====================
+  // ==================== 4. T · 右上推墙 ====================
   {
     key: 't',
     hand: 'L',
@@ -658,10 +658,10 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     homeKey: 'F',
     fingerLabel: '左食内',
     reachLabel: '由 F 向右上斜伸吃力',
-    techniqueName: '阻力受阻',
-    sealText: ['阻', '力'],
+    techniqueName: '右上推墙',
+    sealText: ['推', '墙'],
     topoSymbol: '⊣',
-    topoInvariant: '伸指遇阻 · 推进撞壁回弹',
+    topoInvariant: 'F→T↗ 顶撞全红壁 · 起势蓝锋示阻',
     nodes: [
       {
         id: 't-dian',
@@ -803,7 +803,7 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 5. Y · 抗阻斜推 ====================
+  // ==================== 5. Y · 左上推墙 ====================
   {
     key: 'y',
     hand: 'R',
@@ -811,10 +811,10 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     homeKey: 'J',
     fingerLabel: '右食内',
     reachLabel: '由 J 向左上斜伸吃力',
-    techniqueName: '抗阻斜推',
-    sealText: ['抗', '阻'],
+    techniqueName: '左上推墙',
+    sealText: ['推', '墙'],
     topoSymbol: '⊢',
-    topoInvariant: '右食斜推遇阻 · 右下起势撞击全红壁',
+    topoInvariant: 'J→Y↖ 镜像推壁 · 右下蓝锋示阻',
     nodes: [
       {
         id: 'y-da',
@@ -1754,18 +1754,18 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 10. G · 藏锋回环 ====================
+  // ==================== 10. G · 向右拐角 ====================
   {
     key: 'g',
     hand: 'L',
     row: 'home',
     homeKey: 'F',
     fingerLabel: '左食内',
-    reachLabel: '由 F 向右平移内扣',
-    techniqueName: '藏锋回环',
-    sealText: ['回', '环'],
-    topoSymbol: '↻',
-    topoInvariant: '曲折回扣 · 聚气成环',
+    reachLabel: '由 F 向右平移拐角',
+    techniqueName: '向右拐角',
+    sealText: ['右', '拐'],
+    topoSymbol: '┐',
+    topoInvariant: '右折锐角 ┐ > · 与 H 左右镜像',
     nodes: [
       {
         id: 'g-si',

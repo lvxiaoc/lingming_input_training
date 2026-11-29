@@ -262,8 +262,8 @@ export const KEY_MOTOR_PROFILES: Record<string, KeyMotorProfile> = {
     '→',
     '左侧起势纯右平推',
     '左食指自 F 向右纯平滑动',
-    '落键拐折回环，余块闭锁气脉',
-    '食指纯水平向右滑入 G，去势横出，触键瞬间产生折转回环阻力把笔停住。'
+    '触键向右拐角，┐ > 一折即停',
+    '食指纯水平向右滑入 G，去势横出，触键瞬间沿着右折锐角 ┐ > 急折转下。'
   ),
   h: makeProfile(
     'h',
@@ -297,8 +297,8 @@ export const KEY_MOTOR_PROFILES: Record<string, KeyMotorProfile> = {
     '↘',
     '左上起势向掌心卷扣',
     '左中指向掌心自然卷曲下收',
-    '落键折笔内敛，余块紧收成团',
-    '中指由 D 向 C 内卷收扣，第一拍顺势弯入，落键阻力将余部折敛锁紧。'
+    '落键卷底兜托，⊔ 稳稳承住余构',
+    '中指由 D 向 C 内卷收扣，顺着底部实笔弧弯或兜托 ⊔ 稳稳接住全形。'
   ),
   v: makeProfile(
     'v',
@@ -317,10 +317,10 @@ export const KEY_MOTOR_PROFILES: Record<string, KeyMotorProfile> = {
     0.83,
     0.55,
     '↘',
-    '左上大跨右下扣压',
-    '左食指大跨度向右下方压罩',
-    '落键重盖封顶，下方余块稳藏其下',
-    '食指自 F 远探 B 划出覆盖压势，触键阻尼像屋盖般把剩余主体一次罩停。'
+    '左上大跨右下按尖',
+    '左食指大跨度向右下方斜按',
+    '落键右下按尖 ↘，首末点捺与右下折角压停',
+    '食指自 F 远探 B 向右下斜按 ↘，触键瞬间精准落在右下按尖或 ┘ 折角上。'
   ),
   n: makeProfile(
     'n',
@@ -328,10 +328,10 @@ export const KEY_MOTOR_PROFILES: Record<string, KeyMotorProfile> = {
     -0.45,
     0.89,
     '↙',
-    '右上起势左下斜滑',
+    '右上起势左下迈步',
     '右食指自 J 向左下自然撇滑',
-    '落键由右捺或右壁反撑稳停',
-    '食指向左下收扣 N 与「撇」完全同轨，触键瞬间右侧余块迎面撑住重心。'
+    '左下一撇迈步 八↙ 顺滑落定',
+    '食指向左下收扣 N 与「撇锋迈步 八↙」完全同轨，顺势斜掠立住左下支脚（囗取 └ 角）。'
   ),
   m: makeProfile(
     'm',
@@ -495,7 +495,7 @@ const MOTIF_GLIDE_SPECS: Record<string, MotifGlideRule> = {
     dist: 0.24,
     originTag: '左侧向→平推',
     travelHint: '首折随 F→G（→）从左侧水平向右平推入阵',
-    stopHint: '落键回环瞬间折出全形「弓」',
+    stopHint: '落键向右拐角瞬间折出全形「弓」',
   },
   'g-si': {
     moveIndices: [0],

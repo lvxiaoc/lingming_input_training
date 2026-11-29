@@ -588,16 +588,6 @@ export const TwentyKeyTopologyTheater: React.FC<TwentyKeyTopologyTheaterProps> =
               });
               ctx.setLineDash([]);
             }
-            if (convergenceData.negativeBox) {
-              const nb = convergenceData.negativeBox;
-              ctx.fillStyle = `rgba(${amberRgb}, ${0.08 + wt * 0.1})`;
-              ctx.fillRect(pad + nb.x * inner, pad + nb.y * inner, nb.w * inner, nb.h * inner);
-              ctx.strokeStyle = `rgba(${coreRgb}, ${0.26 + wt * 0.34})`;
-              ctx.lineWidth = 1.6;
-              ctx.setLineDash([5, 4]);
-              ctx.strokeRect(pad + nb.x * inner, pad + nb.y * inner, nb.w * inner, nb.h * inner);
-              ctx.setLineDash([]);
-            }
             if (convergenceData.accentBeads?.length) {
               ctx.fillStyle = `rgba(${coreRgb}, ${0.32 + wt * 0.36})`;
               convergenceData.accentBeads.forEach((b) => {

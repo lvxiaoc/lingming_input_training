@@ -1493,86 +1493,6 @@ export function drawCrystallizedCornerMark(
     ctx.arc(tx2, ty2, arcR, normAng - 0.92, normAng + 0.92);
     ctx.stroke();
 
-    // Subtle red rebound spark trajectory curving off the shield
-    const rx = pad + rc.deflectTo.x * inner;
-    const ry = pad + rc.deflectTo.y * inner;
-    ctx.strokeStyle = `rgba(${coreRgb}, ${0.58 * cueIntensity})`;
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(tx2, ty2);
-    ctx.lineTo(rx, ry);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.restore();
-  }
-
-  if (data.negativeBox && armIntensity > 0.08) {
-    const { x, y, w, h } = data.negativeBox;
-    const bx = pad + x * inner;
-    const by = pad + y * inner;
-    const bw = w * inner;
-    const bh = h * inner;
-    const pulse =
-      !staticMode && lockT >= 0 && lockT <= 1
-        ? Math.sin(lockT * Math.PI) * 0.24
-        : !staticMode && lockT > 1
-          ? 0.07 * Math.sin((lockT - 1) * 3.0)
-          : 0;
-
-    ctx.save();
-    const diagGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-    if (isWash) {
-      diagGrad.addColorStop(0, `rgba(${coreRgb}, ${(0.18 + pulse * 0.2) * armIntensity})`);
-      diagGrad.addColorStop(0.45, `rgba(${amberRgb}, ${(0.22 + pulse * 0.35) * armIntensity})`);
-      diagGrad.addColorStop(1, `rgba(255, 250, 238, ${(0.72 + pulse * 0.25) * armIntensity})`);
-    } else {
-      diagGrad.addColorStop(0, `rgba(${coreRgb}, ${(0.22 + pulse * 0.2) * armIntensity})`);
-      diagGrad.addColorStop(0.48, `rgba(${amberRgb}, ${(0.26 + pulse * 0.35) * armIntensity})`);
-      diagGrad.addColorStop(1, `rgba(255, 236, 198, ${(0.42 + pulse * 0.25) * armIntensity})`);
-    }
-    ctx.fillStyle = diagGrad;
-    ctx.fillRect(bx, by, bw, bh);
-
-    ctx.strokeStyle = `rgba(${coreRgb}, ${Math.min(1, (0.94 + pulse) * armIntensity)})`;
-    ctx.lineWidth = 4.2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(bx, by + bh * 0.82);
-    ctx.lineTo(bx, by);
-    ctx.lineTo(bx + bw * 0.82, by);
-    ctx.stroke();
-
-    ctx.strokeStyle = `rgba(${amberRgb}, ${(0.46 + pulse * 0.45) * armIntensity})`;
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([4, 5]);
-    ctx.beginPath();
-    ctx.moveTo(bx + bw * 0.14, by + bh * 0.16);
-    ctx.lineTo(bx + bw * 0.84, by + bh * 0.84);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    const tick = Math.min(15, Math.min(bw, bh) * 0.34);
-    ctx.strokeStyle = isWash
-      ? `rgba(${amberRgb}, ${Math.min(1, (0.95 + pulse) * armIntensity)})`
-      : `rgba(255, 230, 178, ${Math.min(1, (0.95 + pulse) * armIntensity)})`;
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(bx + bw, by + bh - tick);
-    ctx.lineTo(bx + bw, by + bh);
-    ctx.lineTo(bx + bw - tick, by + bh);
-    ctx.stroke();
-
-    ctx.strokeStyle = `rgba(${coreRgb}, ${Math.min(1, (0.42 + pulse * 0.5) * armIntensity)})`;
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([4, 5]);
-    ctx.beginPath();
-    ctx.moveTo(bx + bw, by + 4);
-    ctx.lineTo(bx + bw, by + bh);
-    ctx.lineTo(bx + 4, by + bh);
-    ctx.stroke();
-    ctx.setLineDash([]);
     ctx.restore();
   }
 
@@ -2184,37 +2104,6 @@ export function drawSeamlessCoreSpreadGlyph(
         ctx.lineWidth = 2.6 + rc.strength * 0.6;
         ctx.beginPath();
         ctx.arc(tx2, ty2, arcR, normAng - 0.9, normAng + 0.9);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // B key: restrained negative-space corner frame
-      if (conv.negativeBox) {
-        const { x, y, w, h } = conv.negativeBox;
-        const bx = pad + x * inner;
-        const by = pad + y * inner;
-        const bw = w * inner;
-        const bh = h * inner;
-        ctx.save();
-        ctx.fillStyle = `rgba(${coreRgbStr}, ${(0.12 * cueAlpha).toFixed(3)})`;
-        ctx.fillRect(bx, by, bw, bh);
-
-        ctx.strokeStyle = `rgba(${coreRgbStr}, ${(0.92 * cueAlpha).toFixed(3)})`;
-        ctx.lineWidth = 4.0;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(bx, by + bh * 0.82);
-        ctx.lineTo(bx, by);
-        ctx.lineTo(bx + bw * 0.82, by);
-        ctx.stroke();
-
-        const tick = Math.min(15, Math.min(bw, bh) * 0.34);
-        ctx.strokeStyle = `rgba(${amberRgbStr}, ${(0.88 * cueAlpha).toFixed(3)})`;
-        ctx.lineWidth = 3.0;
-        ctx.beginPath();
-        ctx.moveTo(bx + bw, by + bh - tick);
-        ctx.lineTo(bx + bw, by + bh);
-        ctx.lineTo(bx + bw - tick, by + bh);
         ctx.stroke();
         ctx.restore();
       }

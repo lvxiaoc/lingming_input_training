@@ -894,7 +894,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 16. C · 折笔内敛 ====================
+  // ==================== 16. C · 卷底兜底 ====================
   {
     key: 'c',
     hand: 'L',
@@ -902,10 +902,10 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'D',
     fingerLabel: '左中指',
     reachLabel: '由 D 向下内收',
-    techniqueName: '折笔内敛',
-    sealText: ['内', '敛'],
-    topoSymbol: '∠',
-    topoInvariant: '锐折回扣 · 绞转内收',
+    techniqueName: '卷底兜底',
+    sealText: ['兜', '底'],
+    topoSymbol: '⊔',
+    topoInvariant: '下沿实笔卷底兜托 ⊔ · 与 D 冂上下镜像',
     nodes: [
       {
         id: 'c-si',
@@ -1214,7 +1214,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 18. B · 覆盖压锋 ====================
+  // ==================== 18. B · 右下按尖 ====================
   {
     key: 'b',
     hand: 'L',
@@ -1222,10 +1222,10 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'F',
     fingerLabel: '左食内',
     reachLabel: '由 F 向右下斜扣',
-    techniqueName: '覆盖压锋',
-    sealText: ['压', '锋'],
-    topoSymbol: '冖',
-    topoInvariant: '穹顶覆压 · 庇护下承',
+    techniqueName: '右下按尖',
+    sealText: ['按', '尖'],
+    topoSymbol: '↘',
+    topoInvariant: '首末点捺右下按尖 ↘ · 彐肀隶取 ┘',
     nodes: [
       {
         id: 'b-mi',
@@ -1401,7 +1401,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 19. N · 撇捺撑合 ====================
+  // ==================== 19. N · 左下迈步 ====================
   {
     key: 'n',
     hand: 'R',
@@ -1409,10 +1409,10 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'J',
     fingerLabel: '右食内',
     reachLabel: '由 J 向左下斜收',
-    techniqueName: '撇捺撑合',
-    sealText: ['撑', '合'],
-    topoSymbol: '人',
-    topoInvariant: '斜倚互撑 · 八字立基',
+    techniqueName: '左下迈步',
+    sealText: ['迈', '步'],
+    topoSymbol: '↙',
+    topoInvariant: '左下撇锋迈步 八↙ · 囗取左下 └ 角',
     nodes: [
       {
         id: 'n-ren',
