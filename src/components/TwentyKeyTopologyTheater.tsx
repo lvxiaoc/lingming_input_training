@@ -5,7 +5,6 @@ import {
   ChevronRight,
   Compass,
   Feather,
-  FileText,
   Pause,
   Play,
   Printer,
@@ -1673,31 +1672,15 @@ export const TwentyKeyTopologyTheater: React.FC<TwentyKeyTopologyTheaterProps> =
             disabled={isPreparingPrint}
             onClick={() => {
               synth.playClick();
-              setCloudPdfInitialTab('alpha_all');
-              setCloudPdfInitialGrayscale(true);
-              setCloudPdfOpen(true);
-            }}
-            title="按 A–Z 字母序预览与打印全部 249 字根大字核心谱（灰度突出核心，A4 横向）"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] disabled:opacity-60 text-xs font-semibold text-[var(--dojo-text)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Printer className="w-3.5 h-3.5 text-[var(--dojo-crimson)]" />
-            <span>
-              {isPreparingPrint ? '生成打印版中...' : 'A–Z 全字根大字打印'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
               setCloudPdfInitialTab('page1');
               setCloudPdfInitialGrayscale(false);
               setCloudPdfOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-xs font-semibold text-[var(--dojo-text)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            title="打开 20 键新云图与 A–Z 全 249 字根大字核心打印谱（支持纸质打印、PNG 与 PDF 导出）"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] disabled:opacity-60 text-xs font-semibold text-[var(--dojo-text)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <FileText className="w-3.5 h-3.5 text-[var(--dojo-crimson)]" />
-            <span>新云图 PDF</span>
+            <Printer className="w-3.5 h-3.5 text-[var(--dojo-crimson)]" />
+            <span>{isPreparingPrint ? '准备打印中...' : '云图 · A–Z 打印'}</span>
           </button>
 
           {onOpenTopologicalPalace && (

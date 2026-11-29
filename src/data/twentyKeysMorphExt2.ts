@@ -22,7 +22,7 @@ import {
 
 // Complete remaining Simplified Lingming radicals for Keys 11–20 (H J K L X C V B N M) — 87 radicals
 export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
-  // ==================== 11. H · 平顶垂露 (coreCount = 2) ====================
+  // ==================== 11. H · 向左拐角 (coreCount = 2) ====================
   h: [
     {
       id: 'h-zi',
@@ -40,7 +40,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       code: 'H D I',
       tag: '无钩平垂',
       title: '纯平顶配垂露竖 · 去钩成丅',
-      insight: '省去「丁」尾微钩，一横平顶压住中锋垂露竖，最简明地呈现 H 键平顶垂露骨相。',
+      insight: '省去「丁」尾微钩，一横平顶折角下垂中竖，最简明地呈现 H 键向左拐角下垂之骨相。',
       coreStrokes: [heng(0.14, 0.86, 0.26), shu(0.5, 0.27, 0.86)],
       extraStrokes: [],
     },
@@ -120,7 +120,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       code: 'H A',
       tag: '标准平垂',
       title: '一横平顶 · 垂露直落配点',
-      insight: '「下」字是平顶垂露最直观的化身：宽横居上，长竖中锋垂落，右侧轻落一顿点。',
+      insight: '「下」字是向左拐角垂脊最直观的化身：宽横居上，长竖垂直下落，右侧轻落一顿点。',
       coreStrokes: [heng(0.14, 0.86, 0.24), shu(0.48, 0.25, 0.88)],
       extraStrokes: [dian(0.52, 0.44, 0.76, 0.58)],
     },
@@ -212,7 +212,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 12. J · 侧锋斜切 (coreCount = 2) ====================
+  // ==================== 12. J · 左向丁字 (coreCount = 2) ====================
   j: [
     {
       id: 'j-sui',
@@ -289,8 +289,8 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       radical: '三',
       code: 'J S A',
       tag: '三横斜切',
-      title: '起笔侧锋斜切 · 三横参差',
-      insight: '三横起笔皆以微斜侧锋切入纸面，上仰、中短、底长三阶分明，韵律铿锵。',
+      title: '起笔左折切入 · 三横参差',
+      insight: '三横起笔皆以左斜轻顿切入纸面，上仰、中短、底长三阶分明，韵律铿锵。',
       coreStrokes: [heng(0.24, 0.76, 0.26), heng(0.14, 0.86, 0.76)],
       extraStrokes: [heng(0.3, 0.7, 0.51)],
     },
@@ -298,9 +298,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'j-ru',
       radical: '入',
       code: 'J R U',
-      tag: '峰顶斜切',
-      title: '高捺领峰斜切 · 左撇紧随',
-      insight: '与「人」相异之处在于长捺凌空高起、侧锋斜切入纸，左撇自腹下斜分而出成「入」。',
+      tag: '峰顶左向',
+      title: '高捺领峰左出 · 左撇紧随',
+      insight: '与「人」相异之处在于长捺凌空高起、收锋下压，左撇自腹下向左斜分而出成「入」。',
       coreStrokes: [pie(0.46, 0.42, 0.16, 0.84, 0.05), na(0.36, 0.18, 0.86, 0.84, 0.05)],
       extraStrokes: [],
     },
@@ -308,8 +308,8 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'j-xiang',
       radical: '向',
       code: 'J X A',
-      tag: '顶撇斜切',
-      title: '首笔侧锋斜切檐顶 · 下开方窗',
+      tag: '顶撇左向',
+      title: '首笔短撇切顶 · 下开方窗',
       insight: '起手一记精悍侧锋斜撇直切屋檐正顶，随即展框安「口」，透出迎风朝向感。',
       coreStrokes: [pie(0.5, 0.14, 0.36, 0.32, 0.02), shu(0.2, 0.32, 0.86)],
       extraStrokes: [
@@ -569,7 +569,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 14. L · 悬针贯立 (coreCount = 2) ====================
+  // ==================== 14. L · 右向丁字 (coreCount = 2) ====================
   l: [
     {
       id: 'l-zhi',
@@ -655,7 +655,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       code: 'L K A',
       tag: '平撇悬针',
       title: '顶落平撇 · 下贯标准十字',
-      insight: '「千」字下半即为标准「十」字悬针贯立，顶加一记舒展平撇即成千里之象。',
+      insight: '「千」字下半即为标准「十」字立脊横出，顶加一记舒展平撇即成千里之象。',
       coreStrokes: [heng(0.14, 0.86, 0.5), shu(0.5, 0.24, 0.9, true)],
       extraStrokes: [pie(0.72, 0.16, 0.28, 0.28, 0.03)],
     },
@@ -699,7 +699,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       code: 'L M A',
       tag: '弯柱贯三',
       title: '中笔竖弯钩贯穿 · 横撇轻拂',
-      insight: '自顶部平撇直落而下的竖弯钩贯穿双横，既有悬针贯立之势，又带毛羽柔翘之尾。',
+      insight: '自顶部平撇直落而下的竖弯钩贯穿双横，既有右向丁字立骨之势，又带毛羽柔翘之尾。',
       coreStrokes: [heng(0.16, 0.82, 0.58, 0.03), shuWanGou(0.48, 0.24, 0.84, 0.86, -0.13)],
       extraStrokes: [
         pie(0.7, 0.16, 0.26, 0.28, 0.03),
@@ -728,7 +728,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       code: 'L M O',
       tag: '上宽悬针',
       title: '上长横配中竖贯 · 梢端舒展',
-      insight: '较「未」反其道，上横宽展、下横收短，中竖依旧悬针贯立直下，撇捺左右舒展。',
+      insight: '较「未」反其道，上横宽展、下横收短，中竖依旧直贯立骨，撇捺左右舒展。',
       coreStrokes: [heng(0.14, 0.86, 0.34), shu(0.5, 0.14, 0.9, true)],
       extraStrokes: [
         heng(0.26, 0.74, 0.52),
@@ -738,15 +738,15 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 15. X · 中柱努立 (coreCount = 2) ====================
+  // ==================== 15. X · 竖折方顿 (coreCount = 2) ====================
   x: [
     {
       id: 'x-mu2',
       radical: '朩',
       code: 'X U',
-      tag: '敛枝中柱',
-      title: '横柱努立如木 · 双点敛收',
-      insight: '「木」字敛去长撇长捺，化作左右两点紧附中柱两侧，令中柱努立之骨相愈加鲜明。',
+      tag: '顿足方柱',
+      title: '横柱竖折方顿 · 双点敛收',
+      insight: '「木」字敛去长撇长捺，化作左右两点紧附中柱两侧，令竖折方顿之骨相愈加鲜明。',
       coreStrokes: [heng(0.16, 0.84, 0.36), shu(0.5, 0.14, 0.88)],
       extraStrokes: [
         pie(0.36, 0.52, 0.2, 0.78, 0.02),
@@ -757,23 +757,23 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'x-xi',
       radical: '习',
       code: 'X I',
-      tag: '劲柱展翼',
-      title: '右柱努立成羽 · 点提呼应',
-      insight: '外翼横折钩挺劲努立如羽干，内藏一点一提轻盈振翅，蓄势待飞成「习」。',
+      tag: '方顿展翼',
+      title: '外框方顿成羽 · 点提呼应',
+      insight: '外翼横折钩挺劲立骨如羽干，内藏一点一提轻盈振翅，蓄势待飞成「习」。',
       coreStrokes: [hengZheGou(0.22, 0.78, 0.22, 0.86, -0.14, -0.07), ti(0.2, 0.74, 0.62, 0.52)],
       extraStrokes: [dian(0.32, 0.38, 0.46, 0.48)],
     },
   ],
 
-  // ==================== 16. C · 折笔内敛 (coreCount = 2) ====================
+  // ==================== 16. C · 卷底兜底 (coreCount = 2) ====================
   c: [
     {
       id: 'c-ye',
       radical: '页',
       code: 'C Y E',
-      tag: '贝框内敛',
-      title: '下含贝字折框 · 敛气成页',
-      insight: '顶部「丆」平覆，下方正是一座紧凑内敛的「贝」字折框，再分撇点落地成「页」。',
+      tag: '贝框兜底',
+      title: '下含贝字方框 · 稳托成页',
+      insight: '顶部「丆」平覆，下方正是一座紧凑「贝」字方框兜住中腹，再分撇点落地成「页」。',
       coreStrokes: [shu(0.28, 0.36, 0.68), hengZhe(0.28, 0.72, 0.36, 0.68, 0.02)],
       extraStrokes: [
         heng(0.16, 0.84, 0.18),
@@ -786,9 +786,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'c-sizi',
       radical: '巳',
       code: 'C S I',
-      tag: '满口折敛',
-      title: '横折全闭内敛 · 弯钩平拖',
-      insight: '与「己」同出一脉，竖弯钩上探封满折口，折笔内敛之势更显圆融饱满。',
+      tag: '满口兜底',
+      title: '横折全闭兜托 · 弯钩平拖',
+      insight: '与「己」同出一脉，竖弯钩上探封满折口并平底兜托，气势圆融饱满。',
       coreStrokes: [hengZhe(0.26, 0.74, 0.2, 0.48, 0.02), shuWanGou(0.26, 0.2, 0.82, 0.82, -0.14)],
       extraStrokes: [heng(0.28, 0.72, 0.48)],
     },
@@ -796,9 +796,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'c-gao',
       radical: '高',
       code: 'C G A',
-      tag: '高阁折敛',
-      title: '下框方折内敛 · 层楼叠口',
-      insight: '「高」字下层宽阔「冂」框折锋微内敛，稳稳抱住腹中小口，上托京头与小口成重阁。',
+      tag: '高阁兜底',
+      title: '下框方折兜托 · 层楼叠口',
+      insight: '「高」字下层宽阔「冂」框与底口稳稳承托全楼，上托京头与小口成重阁。',
       coreStrokes: [shu(0.2, 0.56, 0.88), hengZheGou(0.2, 0.8, 0.56, 0.88, -0.1, -0.05)],
       extraStrokes: [
         dian(0.47, 0.1, 0.53, 0.18, 0.82),
@@ -815,9 +815,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'c-jie2',
       radical: '㔾',
       code: 'C J E',
-      tag: '卷节折敛',
-      title: '紧折小盖 · 竖弯钩内收',
-      insight: '卷字底「㔾」恰如缩紧凑巧的「己」，上横折紧叩、下竖弯钩舒展托底。',
+      tag: '卷节兜底',
+      title: '紧折小盖 · 竖弯钩兜底',
+      insight: '卷字底「㔾」恰如缩紧凑巧的「己」，上横折紧叩、下竖弯钩舒展兜底。',
       coreStrokes: [hengZhe(0.28, 0.72, 0.24, 0.52, 0.02), shuWanGou(0.3, 0.24, 0.8, 0.82, -0.13)],
       extraStrokes: [],
     },
@@ -825,9 +825,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'c-yi',
       radical: '已',
       code: 'C Y I',
-      tag: '半闭折敛',
-      title: '折口半探内敛 · 介于己巳',
-      insight: '竖弯钩半探入上框，折笔收放精准停在「己」与「巳」之间的微妙火候。',
+      tag: '半闭兜底',
+      title: '折口半探兜托 · 介于己巳',
+      insight: '竖弯钩半探入上框并平拖兜底，收放精准停在「己」与「巳」之间的微妙火候。',
       coreStrokes: [hengZhe(0.26, 0.74, 0.2, 0.48, 0.02), shuWanGou(0.26, 0.34, 0.82, 0.82, -0.14)],
       extraStrokes: [heng(0.28, 0.72, 0.48)],
     },
@@ -835,9 +835,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'c-jin',
       radical: '金',
       code: 'C I',
-      tag: '双点内敛',
-      title: '点撇相向内敛 · 聚宝成金',
-      insight: '广厦人盖之下，最下两颗点撇如折锋向中竖内敛相向，稳稳聚拢一捧真金。',
+      tag: '双点兜底',
+      title: '点撇相向托底 · 聚宝成金',
+      insight: '广厦人盖之下，最下两颗点撇配底横稳稳兜拢聚财，成一捧真金。',
       coreStrokes: [dian(0.26, 0.64, 0.38, 0.78), pie(0.74, 0.64, 0.62, 0.78, 0.02)],
       extraStrokes: [
         pie(0.5, 0.14, 0.14, 0.5, 0.05),
@@ -852,9 +852,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'c-ma',
       radical: '麻',
       code: 'C M A',
-      tag: '广檐敛林',
-      title: '广宇折角覆盖 · 双木内敛',
-      insight: '宽檐「广」字一横一撇折势笼罩，将腹内左右双「木」紧凑收敛于檐下成「麻」。',
+      tag: '广檐双木',
+      title: '广宇折角覆盖 · 双木兜收',
+      insight: '宽檐「广」字一横一撇折势笼罩，将腹内左右双「木」稳稳收纳于檐下成「麻」。',
       coreStrokes: [heng(0.22, 0.86, 0.24), pie(0.26, 0.24, 0.14, 0.86, 0.05)],
       extraStrokes: [
         dian(0.5, 0.1, 0.57, 0.2, 0.84),
@@ -872,9 +872,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'c-qi',
       radical: '丌',
       code: 'C I',
-      tag: '平几内收',
-      title: '长横压顶 · 撇竖内敛立足',
-      insight: '宽平横梁压住下方一撇一竖，两足微微内敛稳立，简洁古雅如案几「丌」。',
+      tag: '平几双足',
+      title: '长横压顶 · 撇竖兜立',
+      insight: '宽平横梁压住下方一撇一竖，两足稳立承重，简洁古雅如案几「丌」。',
       coreStrokes: [heng(0.16, 0.84, 0.26), pie(0.38, 0.28, 0.24, 0.84, 0.04)],
       extraStrokes: [shu(0.64, 0.28, 0.86)],
     },
@@ -882,9 +882,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'c-lu',
       radical: '鹿',
       code: 'C L U',
-      tag: '折腰敛步',
-      title: '腰间折框内敛 · 下接双比',
-      insight: '广檐之下，鹿身中腰方折紧收成框，下接「比」字双折脚，灵秀矫健成「鹿」。',
+      tag: '折腰兜步',
+      title: '腰间折框兜底 · 下接双比',
+      insight: '广檐之下，鹿身中腰方折兜住身形，下接「比」字双折脚，灵秀矫健成「鹿」。',
       coreStrokes: [hengZhe(0.26, 0.8, 0.4, 0.56, 0.02), heng(0.26, 0.78, 0.56)],
       extraStrokes: [
         dian(0.48, 0.1, 0.55, 0.19, 0.82),
@@ -900,7 +900,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 17. V · 直掠分流 (coreCount = 2) ====================
+  // ==================== 17. V · 悬针分流 (coreCount = 2) ====================
   v: [
     {
       id: 'v-shuixia',
@@ -936,8 +936,8 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       radical: '巾',
       code: 'V J I',
       tag: '中柱分垂',
-      title: '长竖直掠分流 · 双翼垂巾',
-      insight: '居中悬针长竖直掠而下，将外框左右两幅布帛均匀分流垂挂，利落清爽成「巾」。',
+      title: '长竖悬针分流 · 双翼垂巾',
+      insight: '居中悬针长竖直落而下，将外框左右两幅布帛均匀分流垂挂，利落清爽成「巾」。',
       coreStrokes: [shu(0.5, 0.14, 0.9, true), hengZheGou(0.22, 0.78, 0.34, 0.74, -0.1, -0.05)],
       extraStrokes: [shu(0.22, 0.34, 0.74)],
     },
@@ -960,7 +960,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       radical: '亦',
       code: 'V Y I',
       tag: '双流分翼',
-      title: '中双直掠分流 · 外扬撇点',
+      title: '中双悬针分流 · 外扬撇点',
       insight: '横梁之下，左竖撇与右竖钩双流并泻，外侧左右两点如水花轻扬成「亦」。',
       coreStrokes: [pie(0.42, 0.34, 0.32, 0.86, 0.03), shuGou(0.58, 0.34, 0.86, -0.09, -0.05)],
       extraStrokes: [
@@ -976,7 +976,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       code: 'V G I',
       tag: '下流双分',
       title: '头下撇弯分流 · 幽然成鬼',
-      insight: '白头方框之下，长撇与竖弯钩左右直掠分流，右角轻附一「厶」收尾成「鬼」。',
+      insight: '白头方框之下，长撇与竖弯钩左右分流垂落，右角轻附一「厶」收尾成「鬼」。',
       coreStrokes: [pie(0.44, 0.58, 0.18, 0.88, 0.05), shuWanGou(0.54, 0.58, 0.86, 0.88, -0.12)],
       extraStrokes: [
         pie(0.5, 0.12, 0.42, 0.24, 0.02),
@@ -1006,7 +1006,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 18. B · 覆盖压锋 (coreCount = 2) ====================
+  // ==================== 18. B · 右下按尖 (coreCount = 2) ====================
   b: [
     {
       id: 'b-yi',
@@ -1034,7 +1034,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       code: 'B O',
       tag: '广折压轴',
       title: '彐帽覆压长横 · 中笔贯立',
-      insight: '「聿」字省简之「肀」，以广折横盖与宽展中横层层压锋，中央直竖穿锋而出。',
+      insight: '「聿」字省简之「肀」，以广折横盖与宽展中横层层按稳覆顶，中央直竖穿锋而出。',
       coreStrokes: [hengZhe(0.26, 0.74, 0.26, 0.64, 0.02), heng(0.14, 0.86, 0.46)],
       extraStrokes: [heng(0.24, 0.74, 0.64), shu(0.5, 0.12, 0.9, true)],
     },
@@ -1042,9 +1042,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'b-xin',
       radical: '辛',
       code: 'B X I',
-      tag: '立帽压锋',
-      title: '上含立字压顶 · 下承十干',
-      insight: '「辛」字上半正是一顶完整的「立」字覆盖压锋，稳压住下半层横与悬针竖。',
+      tag: '立帽按顶',
+      title: '上含立字按顶 · 下承十干',
+      insight: '「辛」字上半正是一顶完整的「立」字右下按稳，承压下方层横与悬针竖。',
       coreStrokes: [dian(0.46, 0.1, 0.54, 0.2), heng(0.2, 0.8, 0.24)],
       extraStrokes: [
         dian(0.32, 0.28, 0.4, 0.42, 0.84),
@@ -1074,9 +1074,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'b-lizi',
       radical: '隶',
       code: 'B I',
-      tag: '彐冠压水',
+      tag: '彐冠按水',
       title: '上彐宽横覆盖 · 下引氺流',
-      insight: '上部「彐」之横折与宽展长横重重压锋覆顶，稳稳罩住下方舒展的「氺」字尾。',
+      insight: '上部「彐」之横折与宽展长横重重按稳覆顶，稳稳罩住下方舒展的「氺」字尾。',
       coreStrokes: [hengZhe(0.26, 0.74, 0.24, 0.5, 0.02), heng(0.14, 0.86, 0.37)],
       extraStrokes: [
         heng(0.24, 0.74, 0.5),
@@ -1089,15 +1089,15 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 19. N · 撇捺撑合 (coreCount = 2) ====================
+  // ==================== 19. N · 左下迈步 (coreCount = 2) ====================
   n: [
     {
       id: 'n-xiaotou',
       radical: '⺌',
       code: 'N A',
       tag: '双翼上合',
-      title: '点撇相向撑合 · 中竖定心',
-      insight: '小字头左右一点一撇相向撑合夹紧中竖，恰如倒置的「人」字拱翼。',
+      title: '点撇相向迈开 · 中竖定心',
+      insight: '小字头左右一点一撇对称迈开夹紧中竖，恰如倒置的「人」字拱翼。',
       coreStrokes: [dian(0.22, 0.34, 0.36, 0.58), pie(0.78, 0.34, 0.64, 0.58, 0.02)],
       extraStrokes: [shu(0.5, 0.2, 0.78)],
     },
@@ -1105,9 +1105,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'n-wei',
       radical: '囗',
       code: 'N W E',
-      tag: '双壁对撑',
-      title: '左右竖壁对称撑合 · 围成大国',
-      insight: '大口框左右直壁对称稳撑、顶底闭合，将撇捺撑合的双向均衡感化作四方疆界。',
+      tag: '双壁迈立',
+      title: '左右竖壁对称迈立 · 围成大国',
+      insight: '大口框左右直壁对称稳立、顶底闭合，将「人」字迈步的双向均衡感化作四方疆界。',
       coreStrokes: [shu(0.18, 0.18, 0.84), hengZhe(0.18, 0.82, 0.18, 0.84, 0.01)],
       extraStrokes: [heng(0.2, 0.8, 0.83)],
     },
@@ -1115,9 +1115,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'n-zhu',
       radical: '竹',
       code: 'N U',
-      tag: '双叶撑开',
-      title: '左右双撇对称撑势 · 竹叶青青',
-      insight: '左右两支竹冠对称撇开、横挂竖垂，恰似双人并肩撑合出清雅竹影。',
+      tag: '双叶迈开',
+      title: '左右双撇对称迈势 · 竹叶青青',
+      insight: '左右两支竹冠对称迈步撇开、横挂竖垂，恰似双人并肩立出清雅竹影。',
       coreStrokes: [pie(0.32, 0.16, 0.14, 0.52, 0.04), pie(0.68, 0.16, 0.52, 0.5, 0.04)],
       extraStrokes: [
         heng(0.26, 0.48, 0.34, 0.015, 0.86),
@@ -1130,9 +1130,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'n-xi',
       radical: '西',
       code: 'N I',
-      tag: '内双足撑',
-      title: '框内撇弯左右撑 · 稳托宽盖',
-      insight: '在广横与方框之内，左撇右竖弯如双足左右撑开，令「西」字重心饱满均衡。',
+      tag: '内双足迈',
+      title: '框内撇弯左右迈 · 稳托宽盖',
+      insight: '在广横与方框之内，左撇右竖弯如双足左右迈开，令「西」字重心饱满均衡。',
       coreStrokes: [pie(0.42, 0.24, 0.3, 0.66, 0.03), shuZhe(0.58, 0.24, 0.64, 0.74)],
       extraStrokes: [
         heng(0.14, 0.86, 0.22),
@@ -1145,9 +1145,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'n-wu',
       radical: '兀',
       code: 'N W U',
-      tag: '儿足撑天',
-      title: '撇与竖弯钩分撑 · 顶托一横',
-      insight: '一横之下，左撇与右竖弯钩左右撑开如人立双足，稳稳顶起平直天梁成「兀」。',
+      tag: '儿足迈天',
+      title: '撇与竖弯钩分迈 · 顶托一横',
+      insight: '一横之下，左撇与右竖弯钩左右迈开如人立双足，稳稳顶起平直天梁成「兀」。',
       coreStrokes: [pie(0.4, 0.34, 0.18, 0.86, 0.05), shuWanGou(0.58, 0.34, 0.84, 0.86, -0.13)],
       extraStrokes: [heng(0.16, 0.84, 0.32)],
     },
@@ -1155,9 +1155,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'n-you',
       radical: '酉',
       code: 'N Y O',
-      tag: '樽内双撑',
-      title: '酒樽内撇弯对称撑 · 腹满佳酿',
-      insight: '与「西」同构而加一横酿酒线，樽腹内一撇一竖弯对称撑住酒坛肩部成「酉」。',
+      tag: '樽内双足',
+      title: '酒樽内撇弯对称开 · 腹满佳酿',
+      insight: '与「西」同构而加一横酿酒线，樽腹内一撇一竖弯对称稳撑酒坛肩部成「酉」。',
       coreStrokes: [pie(0.42, 0.22, 0.32, 0.62, 0.03), shuZhe(0.58, 0.22, 0.6, 0.74)],
       extraStrokes: [
         heng(0.16, 0.84, 0.2),
@@ -1171,9 +1171,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'n-shi',
       radical: '食',
       code: 'N S I',
-      tag: '人盖撑顶',
-      title: '宽阔人字盖撑合 · 下护良器',
-      insight: '顶部赫然是一顶舒展大气的「人」字撇捺撑合，将下方「良」字器皿严密罩护。',
+      tag: '人盖迈顶',
+      title: '宽阔人字盖迈立 · 下护良器',
+      insight: '顶部赫然是一顶舒展大气的「人」字左下迈步，将下方「良」字器皿严密罩护。',
       coreStrokes: [pie(0.5, 0.12, 0.14, 0.44, 0.05), na(0.5, 0.12, 0.86, 0.44, 0.05)],
       extraStrokes: [
         dian(0.46, 0.26, 0.54, 0.35, 0.82),
@@ -1187,7 +1187,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 20. M · 磔锋外趯 (coreCount = 1) ====================
+  // ==================== 20. M · 重顿捺锋 (coreCount = 1) ====================
   m: [
     {
       id: 'm-zuoshou',
@@ -1256,8 +1256,8 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       radical: '爪',
       code: 'M A',
       tag: '长捺外趯',
-      title: '右翼长捺磔锋外展 · 鹰爪生威',
-      insight: '平撇与竖撇稳立左翼，右侧长捺重顿外趯舒展而出，尽显「爪」字磔锋力度。',
+      title: '右翼长捺重顿外展 · 鹰爪生威',
+      insight: '平撇与竖撇稳立左翼，右侧长捺重顿外趯舒展而出，尽显「爪」字捺锋力度。',
       coreStrokes: [na(0.54, 0.32, 0.88, 0.86, 0.05)],
       extraStrokes: [
         pie(0.74, 0.14, 0.28, 0.28, 0.03),
@@ -1271,7 +1271,7 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       code: 'M Y I',
       tag: '单弋斜趯',
       title: '纯粹斜钩外趯 · 横点相随',
-      insight: '省去「戈」之斜撇，仅留长横、大斜钩与肩头一点，把磔锋外趯的箭势推到极致。',
+      insight: '省去「戈」之斜撇，仅留长横、大斜钩与肩头一点，把重顿捺锋的箭势推到极致。',
       coreStrokes: [xieGou(0.46, 0.14, 0.84, 0.86, 0.04, -0.16)],
       extraStrokes: [
         heng(0.16, 0.84, 0.42),
@@ -1283,8 +1283,8 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       radical: '瓜',
       code: 'M G A',
       tag: '藤捺外扬',
-      title: '右翼长捺磔锋外展 · 瓜蔓绵延',
-      insight: '左侧双撇抱蔓，腹中竖提点缀，右翼一记舒展长捺磔锋外趯，画出瓜藤舒卷之姿。',
+      title: '右翼长捺重顿外展 · 瓜蔓绵延',
+      insight: '左侧双撇抱蔓，腹中竖提点缀，右翼一记舒展长捺重顿外趯，画出瓜藤舒卷之姿。',
       coreStrokes: [na(0.56, 0.3, 0.88, 0.86, 0.05)],
       extraStrokes: [
         pie(0.7, 0.14, 0.28, 0.28, 0.03),
@@ -1297,9 +1297,9 @@ export const TWENTY_KEY_MORPH_EXT2: Record<string, RadicalMorphNode[]> = {
       id: 'm-bo',
       radical: '癶',
       code: 'M O',
-      tag: '登峰磔捺',
-      title: '右捺磔锋大展 · 登高开步',
-      insight: '登字头左翼横撇与点稳扎，右翼以一记饱满大捺磔锋外趯，踏出昂扬登高之势。',
+      tag: '登峰重捺',
+      title: '右捺重顿大展 · 登高开步',
+      insight: '登字头左翼横撇与点稳扎，右翼以一记饱满大捺重顿外趯，踏出昂扬登高之势。',
       coreStrokes: [na(0.5, 0.2, 0.88, 0.76, 0.05)],
       extraStrokes: [
         hengPie(0.18, 0.44, 0.26, 0.14, 0.76),

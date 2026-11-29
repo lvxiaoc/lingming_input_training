@@ -171,7 +171,7 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 2. W · 游丝牵带 ====================
+  // ==================== 2. W · 游丝挑钩 ====================
   {
     key: 'w',
     hand: 'L',
@@ -179,10 +179,10 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     homeKey: 'S',
     fingerLabel: '左无名',
     reachLabel: '由 S 向上微探',
-    techniqueName: '游丝牵带',
-    sealText: ['游', '丝'],
-    topoSymbol: '⺄',
-    topoInvariant: '一波三折 · 曲尾游丝',
+    techniqueName: '游丝挑钩',
+    sealText: ['挑', '钩'],
+    topoSymbol: '∿',
+    topoInvariant: '一波三折 · 曲尾挑钩 ∿',
     nodes: [
       {
         id: 'w-yi',
@@ -1018,7 +1018,7 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 6. P · 裹锋怀抱 ====================
+  // ==================== 6. P · 右廓回抱 ====================
   {
     key: 'p',
     hand: 'R',
@@ -1026,10 +1026,10 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     homeKey: ';',
     fingerLabel: '右小指',
     reachLabel: '由 ; 向上轻绕',
-    techniqueName: '裹锋怀抱',
-    sealText: ['裹', '锋'],
-    topoSymbol: '勹',
-    topoInvariant: '曲臂半围 · 怀抱内守',
+    techniqueName: '右廓回抱',
+    sealText: ['回', '抱'],
+    topoSymbol: '⟯',
+    topoInvariant: '右廓弧抱 ⟯ · 内空容物',
     nodes: [
       {
         id: 'p-bao',
@@ -1189,7 +1189,7 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 7. S · 重顿托底 ====================
+  // ==================== 7. S · 倒丁托底 ====================
   {
     key: 's',
     hand: 'L',
@@ -1197,10 +1197,10 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     homeKey: 'S',
     fingerLabel: '左无名',
     reachLabel: 'S 基准位原位沉按',
-    techniqueName: '重顿托底',
-    sealText: ['重', '顿'],
+    techniqueName: '倒丁托底',
+    sealText: ['倒', '丁'],
     topoSymbol: '┻',
-    topoInvariant: '中立沉按 · 厚底托举',
+    topoInvariant: '中竖立骨 · 底横倒丁托举 ┻',
     nodes: [
       {
         id: 's-tu',
@@ -1360,7 +1360,7 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 8. D · 方折围宫 ====================
+  // ==================== 8. D · 同字外框 ====================
   {
     key: 'd',
     hand: 'L',
@@ -1368,10 +1368,10 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
     homeKey: 'D',
     fingerLabel: '左中指',
     reachLabel: 'D 基准位原位立按',
-    techniqueName: '方折围宫',
-    sealText: ['围', '宫'],
-    topoSymbol: '▭',
-    topoInvariant: '方折立壁 · 四隅围宫',
+    techniqueName: '同字外框',
+    sealText: ['外', '框'],
+    topoSymbol: '冂',
+    topoInvariant: '同字外框 冂 · 开口向下不封底',
     nodes: [
       {
         id: 'd-kou',
@@ -1468,7 +1468,7 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
         code: 'D A',
         tag: '悬宫升日',
         title: '上悬日宫 · 下承十字',
-        insight: '方折围宫轻升上半格化作晨「日」，下方宽展十字稳柱，如朝阳跃出地平线。',
+        insight: '同字外框轻升上半格化作晨「日」，下方宽展十字稳柱，如朝阳跃出地平线。',
         coreStrokes: [
           {
             dunbiStart: true,
@@ -1771,9 +1771,9 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
         id: 'g-si',
         radical: '厶',
         code: 'G I',
-        tag: '回环母体',
-        title: '撇折回扣 · 顿点锁气',
-        insight: '左食指右移内扣至 G，笔锋斜下急折回拉，再以右下重顿一点收拢气脉成环。',
+        tag: '右折母体',
+        title: '撇折右拐 · 顿点锁气',
+        insight: '左食指右移内扣至 G，笔锋斜下急折右拐，再以右下重顿一点收拢气脉。',
         coreStrokes: [
           {
             dunbiStart: true,
@@ -1801,8 +1801,8 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
         radical: '弓',
         code: 'G G O',
         tag: '三折满弓',
-        title: '回环三折 · 蓄弦待发',
-        insight: '折转之势连作三回，上下盘旋如满弓蓄劲，末笔内勾紧扣，力藏锋内。',
+        title: '右折三弯 · 蓄弦待发',
+        insight: '右折之势连作三回，上下盘旋如满弓蓄劲，末笔内勾紧扣，力藏锋内。',
         coreStrokes: [
           {
             dunbiStart: true,
@@ -1833,8 +1833,8 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
         radical: '田',
         code: 'G T A',
         tag: '四壁守中',
-        title: '闭环田格 · 十字聚心',
-        insight: '回环闭合为方正四壁，内部十字回扣守中，每一笔都向中心凝聚不散。',
+        title: '右拐田格 · 十字聚心',
+        insight: '右上拐角折定方正四壁，内部十字稳扣守中，每一笔都向中心凝聚不散。',
         coreStrokes: [
           {
             dunbiStart: true,
@@ -1879,8 +1879,8 @@ export const TWENTY_KEY_MORPHS_PART1: KeyTopologyMorphSpec[] = [
         radical: '丰',
         code: 'G E',
         tag: '叠横聚轴',
-        title: '三横内收 · 悬竖贯气',
-        insight: '上二横微仰回环聚势，下长横稳托，一道中锋竖笔直贯而出，丰茂沉着。',
+        title: '三横右聚 · 悬竖贯气',
+        insight: '上二横微仰向右聚势，下长横稳托，一道中锋竖笔直贯而出，丰茂沉着。',
         coreStrokes: [
           {
             dunbiStart: true,

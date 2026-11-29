@@ -2,7 +2,7 @@ import { KeyTopologyMorphSpec } from './twentyKeysMorphTypes';
 
 // Second 10 Lingming consonant keys: Right Home Row (H J K L) + Bottom Row (X C V B N M)
 export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
-  // ==================== 11. H · 平顶垂露 ====================
+  // ==================== 11. H · 向左拐角 ====================
   {
     key: 'h',
     hand: 'R',
@@ -10,10 +10,10 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'J',
     fingerLabel: '右食内',
     reachLabel: '由 J 向左平移内扣',
-    techniqueName: '平顶垂露',
-    sealText: ['垂', '露'],
-    topoSymbol: '⊤',
-    topoInvariant: '平顶冠盖 · 垂露下悬',
+    techniqueName: '向左拐角',
+    sealText: ['左', '拐'],
+    topoSymbol: '┌',
+    topoInvariant: '横竖小直角 ┌ < · 与 G 左右镜像',
     nodes: [
       {
         id: 'h-ding',
@@ -172,7 +172,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 12. J · 侧锋斜切 ====================
+  // ==================== 12. J · 左向丁字 ====================
   {
     key: 'j',
     hand: 'R',
@@ -180,10 +180,10 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'J',
     fingerLabel: '右食指',
     reachLabel: 'J 定位凸点稳按',
-    techniqueName: '侧锋斜切',
-    sealText: ['斜', '切'],
-    topoSymbol: '↙',
-    topoInvariant: '侧锋斜入 · 撇立相生',
+    techniqueName: '左向丁字',
+    sealText: ['左', '丁'],
+    topoSymbol: '┫',
+    topoInvariant: '中右垂脊配左横 ┫ · 与 L 左右镜像',
     nodes: [
       {
         id: 'j-ren',
@@ -357,7 +357,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     techniqueName: '中锋直入',
     sealText: ['直', '入'],
     topoSymbol: '│',
-    topoInvariant: '中锋直刺 · 锥画沙骨',
+    topoInvariant: '中锋直竖 │ / 竖撇 丿',
     nodes: [
       {
         id: 'k-gun',
@@ -503,7 +503,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 14. L · 悬针贯立 ====================
+  // ==================== 14. L · 右向丁字 ====================
   {
     key: 'l',
     hand: 'R',
@@ -511,16 +511,16 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'L',
     fingerLabel: '右无名',
     reachLabel: 'L 基准位修长落按',
-    techniqueName: '悬针贯立',
-    sealText: ['悬', '针'],
-    topoSymbol: '╂',
-    topoInvariant: '悬针贯通 · 修长垂立',
+    techniqueName: '右向丁字',
+    sealText: ['右', '丁'],
+    topoSymbol: '┣',
+    topoInvariant: '左脊立骨配右横 ┣ · 与 J 左右镜像',
     nodes: [
       {
         id: 'l-shi',
         radical: '十',
         code: 'L I',
-        tag: '悬针母体',
+        tag: '右丁母体',
         title: '一横平展 · 悬针直贯',
         insight: '右无名指修长按落 L 键，先铺平横，再以悬针竖凌厉贯下，尾锋尖细如针悬空。',
         coreStrokes: [
@@ -551,7 +551,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
         code: 'L E',
         tag: '双柱垂月',
         title: '修长双壁 · 新月悬空',
-        insight: '悬针贯立化作「月」之左右修长双柱，内嵌两道轻横，清瘦高雅如秋月悬天。',
+        insight: '右向丁字化作「月」之左脊立骨配右横，内嵌两道轻横，清瘦高雅如秋月悬天。',
         coreStrokes: [
           {
             dunbiStart: true,
@@ -691,7 +691,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 15. X · 中柱努立 ====================
+  // ==================== 15. X · 竖折方顿 ====================
   {
     key: 'x',
     hand: 'L',
@@ -699,10 +699,10 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'S',
     fingerLabel: '左无名',
     reachLabel: '由 S 向下回收',
-    techniqueName: '中柱努立',
-    sealText: ['努', '立'],
-    topoSymbol: '┼',
-    topoInvariant: '刚柱直努 · 贯木撑架',
+    techniqueName: '竖折方顿',
+    sealText: ['方', '顿'],
+    topoSymbol: '└',
+    topoInvariant: '左下竖折方顿 └ · 补齐 ┌ ┐ └ 拐角三象',
     nodes: [
       {
         id: 'x-mu',
@@ -911,8 +911,8 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
         id: 'c-si',
         radical: '纟',
         code: 'C I',
-        tag: '内敛母体',
-        title: '双绞撇折 · 提锋收丝',
+        tag: '兜底母体',
+        title: '双绞撇折 · 提锋兜底',
         insight: '左中指向下回扣 C 键，笔锋两度急折内收如捻丝成线，末笔轻提聚气。',
         coreStrokes: [
           {
@@ -1031,7 +1031,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
         code: 'C A',
         tag: '双点内望',
         title: '倒八呼应 · 气聚中枢',
-        insight: '左点下顿、右撇斜切，两笔笔势皆朝中心收拢，宛若两道内敛的眼神交会。',
+        insight: '左点下顿、右撇斜切，两笔笔势向底部汇聚托起，如双眸仰承兜底。',
         coreStrokes: [
           {
             points: [
@@ -1055,7 +1055,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 17. V · 直掠分流 ====================
+  // ==================== 17. V · 悬针分流 ====================
   {
     key: 'v',
     hand: 'L',
@@ -1063,10 +1063,10 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'F',
     fingerLabel: '左食指',
     reachLabel: '由 F 向下收拢',
-    techniqueName: '直掠分流',
+    techniqueName: '悬针分流',
     sealText: ['分', '流'],
-    topoSymbol: '╽',
-    topoInvariant: '主干直下 · 流水掠分',
+    topoSymbol: '·↓·',
+    topoInvariant: '悬针中柱夹双点 ·↓· · 三滴水作 ⋮',
     nodes: [
       {
         id: 'v-shui',
@@ -1418,7 +1418,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
         id: 'n-ren',
         radical: '人',
         code: 'N E',
-        tag: '撑合母体',
+        tag: '迈步母体',
         title: '一撇一捺 · 互倚立人',
         insight: '右食指向左下斜收 N 键，撇如梁、捺如柱，两笔相依互撑而顶天立地。',
         coreStrokes: [
@@ -1599,7 +1599,7 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     ],
   },
 
-  // ==================== 20. M · 磔锋外趯 ====================
+  // ==================== 20. M · 重顿捺锋 ====================
   {
     key: 'm',
     hand: 'R',
@@ -1607,10 +1607,10 @@ export const TWENTY_KEY_MORPHS_PART2: KeyTopologyMorphSpec[] = [
     homeKey: 'J',
     fingerLabel: '右食指',
     reachLabel: '由 J 向下收按',
-    techniqueName: '磔锋外趯',
-    sealText: ['外', '趯'],
-    topoSymbol: '╰',
-    topoInvariant: '弯弧蓄劲 · 斜戈外趯',
+    techniqueName: '重顿捺锋',
+    sealText: ['重', '捺'],
+    topoSymbol: '㇂',
+    topoInvariant: '一波三折重顿捺锋 ㇂ / 戈钩斜挑',
     nodes: [
       {
         id: 'm-ge',

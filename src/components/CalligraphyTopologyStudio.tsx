@@ -948,7 +948,7 @@ export const CalligraphyTopologyStudio: React.FC<CalligraphyTopologyStudioProps>
                       </div>
                     ) : (
                       <p className="text-xs text-[var(--dojo-text-muted)]">
-                        试着连敲 G M（向右拐角 → 磔锋外趯）或 H L（平顶垂露 → 悬针贯立）。
+                        试着连敲 G M（向右拐角 → 重顿捺锋）或 H L（向左拐角 → 右向丁字）。
                       </p>
                     )}
                   </div>

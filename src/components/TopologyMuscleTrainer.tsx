@@ -60,6 +60,7 @@ import {
 interface TopologyMuscleTrainerProps {
   initialKey?: string;
   initialOrder?: TopologyDrillOrder;
+  initialGroupPresetId?: TopologyGroupPresetId;
   initialVisualMode?: TopologyVisualMode;
   scriptMode: ScriptMode;
   themeMode: ThemeMode;
@@ -185,6 +186,7 @@ const FocalStampBadge: React.FC<{
 export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   initialKey = 'h',
   initialOrder = 'sequential',
+  initialGroupPresetId = 'all_20_sequential',
   initialVisualMode = 'converge_guide',
   scriptMode,
   themeMode,
@@ -202,7 +204,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   const [morphDirection, setMorphDirection] = useState<TopologyMorphDirection>('converge');
   const [triggerStyle, setTriggerStyle] = useState<TopologyTriggerStyle>('key_strike');
   const [drillOrder, setDrillOrder] = useState<TopologyDrillOrder>(initialOrder);
-  const [groupPresetId, setGroupPresetId] = useState<TopologyGroupPresetId>('all_20_core');
+  const [groupPresetId, setGroupPresetId] = useState<TopologyGroupPresetId>(initialGroupPresetId);
   const [keyScope, setKeyScope] = useState<TopologyKeyScope>('full');
   const [showTactileDeck, setShowTactileDeck] = useState<boolean>(true);
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
@@ -222,6 +224,9 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   const [deck, setDeck] = useState<TopologyDrillItem[]>(() => {
     if (initialOrder === 'cross_key_jump') {
       return buildGroupTopologyDeck('all_20_core', scriptMode);
+    }
+    if (initialOrder === 'group_drill') {
+      return buildGroupTopologyDeck(initialGroupPresetId, scriptMode);
     }
     return buildSingleKeyTopologyDeck(
       TWENTY_KEY_MORPH_BY_KEY.has(initialKey.toLowerCase()) ? initialKey.toLowerCase() : 'h',
@@ -2063,7 +2068,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
                         <span className="font-mono-tabular text-sm font-bold uppercase">
                           {spec.key}
                         </span>
-                        <span className="font-mono-tabular text-xs opacity-75">
+                        <span className="font-mono-tabular text-xs opacity-75 whitespace-nowrap shrink-0">
                           {spec.topoSymbol}
                         </span>
                       </div>

@@ -56,7 +56,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 2. W · 游丝牵带 (coreCount = 1) ====================
+  // ==================== 2. W · 游丝挑钩 (coreCount = 1) ====================
   w: [
     {
       id: 'w-jue',
@@ -103,7 +103,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       code: 'W I',
       tag: '竖弯游丝',
       title: '直下圆转 · 平拖上挑',
-      insight: '竖笔落纸后顺势圆弧弯折平拖，尾端轻挑出锋，正是「游丝牵带」最纯粹的曲线原型。',
+      insight: '竖笔落纸后顺势圆弧弯折平拖，尾端轻挑出锋，正是「游丝挑钩 ∿」最纯粹的曲线原型。',
       coreStrokes: [shuWanGou(0.28, 0.16, 0.8, 0.82, -0.15)],
       extraStrokes: [],
     },
@@ -169,7 +169,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       code: 'W Y U',
       tag: '长钩绕底',
       title: '外框横折游钩 · 提点呼应',
-      insight: '下部外框横折长钩垂落回卷，配合腹内灵巧一提一点，宛若游丝牵带收束全字。',
+      insight: '下部外框横折长钩垂落回卷，配合腹内灵巧一提一点，宛若游丝挑钩收束全字。',
       coreStrokes: [hengZheGou(0.2, 0.82, 0.52, 0.88, -0.1, -0.05)],
       extraStrokes: [
         shu(0.26, 0.16, 0.44),
@@ -396,7 +396,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 4. T · 阻力受阻 (coreCount = 1) ====================
+  // ==================== 4. T · 右上推墙 (coreCount = 1) ====================
   t: [
     {
       id: 't-na',
@@ -425,7 +425,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 5. Y · 抗阻斜推 (coreCount = 2) ====================
+  // ==================== 5. Y · 左上推墙 (coreCount = 2) ====================
   y: [
     {
       id: 'y-mi',
@@ -457,7 +457,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 6. P · 裹锋怀抱 (coreCount = 2) ====================
+  // ==================== 6. P · 右廓回抱 (coreCount = 2) ====================
   p: [
     {
       id: 'p-sishui',
@@ -549,7 +549,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 7. S · 重顿托底 (coreCount = 2) ====================
+  // ==================== 7. S · 倒丁托底 (coreCount = 2) ====================
   s: [
     {
       id: 's-ye',
@@ -567,7 +567,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       code: 'S L A',
       tag: '内含厚土',
       title: '头顶原汁土台 · 长撇斜过',
-      insight: '老字头本身就是一座「土」字重顿托底，再自右上挥出长撇一划而过。',
+      insight: '老字头本身就是一座「土」字倒丁托底，再自右上挥出长撇一划而过。',
       coreStrokes: [shu(0.46, 0.14, 0.54), heng(0.14, 0.86, 0.56)],
       extraStrokes: [
         heng(0.26, 0.66, 0.34),
@@ -676,7 +676,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 8. D · 方折围宫 (coreCount = 2) ====================
+  // ==================== 8. D · 同字外框 (coreCount = 2) ====================
   d: [
     {
       id: 'd-ling',
@@ -684,7 +684,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       code: 'D O',
       tag: '浑圆合宫',
       title: '化方为圆 · 闭环围宫',
-      insight: '方折围宫的终极柔化形态：左右双弧合抱成圆满闭环，一气贯通围出「〇」。',
+      insight: '同字外框的柔化形态：左右双弧合抱成圆满闭环，一气贯通围出「〇」。',
       coreStrokes: [
         poly(
           [
@@ -745,7 +745,7 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       code: 'D E',
       tag: '广宫下围',
       title: '宽阔门框方折 · 内植双柱',
-      insight: '下部宽大「冂」框一竖一横折钩方正围合，内立两短竖，尽显方折围宫之气度。',
+      insight: '下部宽大「冂」框一竖一横折钩方正围合，内立两短竖，尽显同字外框之气度。',
       coreStrokes: [shu(0.2, 0.42, 0.84), hengZheGou(0.2, 0.82, 0.42, 0.84, -0.1, -0.05)],
       extraStrokes: [
         heng(0.16, 0.84, 0.2),
@@ -1002,15 +1002,15 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
     },
   ],
 
-  // ==================== 10. G · 藏锋回环 (coreCount = 2) ====================
+  // ==================== 10. G · 向右拐角 (coreCount = 2) ====================
   g: [
     {
       id: 'g-erdao',
       radical: '阝',
       code: 'G U',
-      tag: '耳廓回环',
-      title: '横撇弯钩回环 · 直柱立耳',
-      insight: '耳刀旁先以横撇弯钩旋出一个浑圆回环，再借长悬针竖直垂定势，藏锋韵味十足。',
+      tag: '耳廓右拐',
+      title: '横撇弯钩右折 · 直柱立耳',
+      insight: '耳刀旁先以横撇弯钩向右拐折出浑圆耳廓，再借长悬针竖直垂定势，藏锋韵味十足。',
       coreStrokes: [
         poly(
           [
@@ -1032,9 +1032,9 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       id: 'g-gen',
       radical: '艮',
       code: 'G G E',
-      tag: '上框回锁',
-      title: '上部方环收束 · 下放提捺',
-      insight: '「艮」字上半方框折转回环将气锁紧，下半竖提配撇捺放步而出，张弛有度。',
+      tag: '上框右锁',
+      title: '上部右折方框 · 下放提捺',
+      insight: '「艮」字上半方框右折转角将气锁紧，下半竖提配撇捺放步而出，张弛有度。',
       coreStrokes: [hengZhe(0.3, 0.72, 0.18, 0.48, 0.02), heng(0.3, 0.7, 0.47)],
       extraStrokes: [
         heng(0.32, 0.7, 0.33, 0.01, 0.86),
@@ -1047,9 +1047,9 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       id: 'g-gongzi',
       radical: '工',
       code: 'G O',
-      tag: '藏锋折返',
-      title: '顶横回锋入柱 · 底横定盘',
-      insight: '行笔上横收锋回带入中竖，直下再折向底横，起落藏锋宛若工字回环枢纽。',
+      tag: '右折转柱',
+      title: '顶横右拐入柱 · 底横定盘',
+      insight: '行笔上横向右拐入中竖，直下再折向底横，起落方折宛若工字中枢。',
       coreStrokes: [heng(0.24, 0.76, 0.26), shu(0.5, 0.27, 0.76)],
       extraStrokes: [heng(0.16, 0.84, 0.76)],
     },
@@ -1057,9 +1057,9 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       id: 'g-you',
       radical: '由',
       code: 'G Y O',
-      tag: '框环蓄芽',
-      title: '四壁回环围田 · 中芽破土',
-      insight: '与「田」同源的封闭回环稳稳守住四方，中央竖柱自顶破环而出，生机勃发。',
+      tag: '右角蓄芽',
+      title: '右上拐角围田 · 中芽破土',
+      insight: '与「田」同源的右上拐角稳稳守住四方，中央竖柱自顶破框而出，生机勃发。',
       coreStrokes: [shu(0.22, 0.38, 0.84), hengZhe(0.22, 0.78, 0.38, 0.84, 0.02)],
       extraStrokes: [
         shu(0.5, 0.14, 0.82),
@@ -1071,9 +1071,9 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       id: 'g-dian',
       radical: '电',
       code: 'G D A',
-      tag: '日环掣电',
-      title: '闭环蓄电 · 竖弯钩破底而出',
-      insight: '上框方环如线圈蓄势回转，中笔竖弯钩破底而出向右上弹挑，如电光出鞘。',
+      tag: '日框掣电',
+      title: '右折蓄势 · 竖弯钩破底而出',
+      insight: '上框右上拐角如线圈蓄势折转，中笔竖弯钩破底而出向右上弹挑，如电光出鞘。',
       coreStrokes: [shu(0.22, 0.28, 0.68), hengZhe(0.22, 0.76, 0.28, 0.68, 0.02)],
       extraStrokes: [
         heng(0.24, 0.74, 0.48, 0.01, 0.86),
@@ -1085,9 +1085,9 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       id: 'g-shen',
       radical: '申',
       code: 'G S E',
-      tag: '田环贯轴',
-      title: '方环中正锁腰 · 长轴通天',
-      insight: '中部方框紧扣回环，一根笔直长竖贯穿上下两端，构成端严舒展的「申」。',
+      tag: '田折贯轴',
+      title: '方框右折锁腰 · 长轴通天',
+      insight: '中部方框右上拐角紧扣，一根笔直长竖贯穿上下两端，构成端严舒展的「申」。',
       coreStrokes: [shu(0.22, 0.28, 0.68), hengZhe(0.22, 0.78, 0.28, 0.68, 0.02)],
       extraStrokes: [
         heng(0.24, 0.76, 0.48, 0.01, 0.86),
@@ -1099,9 +1099,9 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       id: 'g-yao',
       radical: '幺',
       code: 'G Y A',
-      tag: '双环叠绕',
-      title: '上下双撇折回环 · 细丝成幺',
-      insight: '两记撇折上下叠绕成双环，尾端一点封口，把「厶」的藏锋回环演绎得纤巧玲珑。',
+      tag: '双折向右',
+      title: '上下双撇折右拐 · 细丝成幺',
+      insight: '两记撇折上下叠拐向右，尾端一点封口，把「厶」的向右拐角演绎得纤巧玲珑。',
       coreStrokes: [
         pieZhe(0.52, 0.16, 0.26, 0.44, 0.6, 0.42),
         pieZhe(0.68, 0.34, 0.26, 0.76, 0.74, 0.72),
@@ -1112,9 +1112,9 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       id: 'g-qi',
       radical: '气',
       code: 'G K I',
-      tag: '云气回折',
-      title: '横斜钩回卷升腾 · 上浮双横',
-      insight: '下部横斜钩弧线饱满回卷昂扬，宛若云气升腾回环，上浮短撇与双横成「气」。',
+      tag: '云气右折',
+      title: '横斜钩右折升腾 · 上浮双横',
+      insight: '下部横斜钩右拐弧线饱满昂扬，宛若云气升腾折转，上浮短撇与双横成「气」。',
       coreStrokes: [
         heng(0.32, 0.72, 0.42),
         poly(
@@ -1135,9 +1135,9 @@ export const TWENTY_KEY_MORPH_EXT1: Record<string, RadicalMorphNode[]> = {
       id: 'g-yu',
       radical: '鱼',
       code: 'G Y U',
-      tag: '鱼腹田环',
-      title: '腹中田框回环 · 头尾相衔',
-      insight: '「鱼」字中腹正是一个圆润紧凑的「田」形回环，顶戴刀头、底拖长横尾。',
+      tag: '鱼腹右折',
+      title: '腹中田框右折 · 头尾相衔',
+      insight: '「鱼」字中腹正是一个圆润紧凑的「田」形右折，顶戴刀头、底拖长横尾。',
       coreStrokes: [shu(0.26, 0.42, 0.7), hengZhe(0.26, 0.74, 0.42, 0.7, 0.02)],
       extraStrokes: [
         pie(0.44, 0.12, 0.22, 0.36, 0.03),

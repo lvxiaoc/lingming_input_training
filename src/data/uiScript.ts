@@ -613,6 +613,10 @@ const CHAR_MAP: Record<string, string> = {
   歐: '欧',
   彎: '弯',
   捨: '舍',
+  劇: '剧',
+  撲: '扑',
+  曉: '晓',
+  貴: '贵',
 };
 
 const MNEMONIC_PROSE_TOKENS: Array<[string, string]> = [

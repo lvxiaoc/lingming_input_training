@@ -93,7 +93,7 @@ import { TwentyKeyTopologyTheater } from './components/TwentyKeyTopologyTheater'
 import { TopologyMuscleTrainer } from './components/TopologyMuscleTrainer';
 import { TopologicalJourneyPalace } from './components/TopologicalJourneyPalace';
 import type { PalaceCloudTrainMode, PalaceWalkOrder } from './data/palaceCloudTraining';
-import type { TopologyDrillOrder } from './data/topologyMuscleTraining';
+import type { TopologyDrillOrder, TopologyGroupPresetId } from './data/topologyMuscleTraining';
 import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
 import { KeystrokeCloudToggle, KeystrokePalaceCloud } from './components/KeystrokePalaceCloud';
 import { RhythmMetronome } from './components/RhythmMetronome';
@@ -147,9 +147,10 @@ const SCAFFOLD_LABELS: Record<ScaffoldMode, string> = {
 };
 
 export default function App() {
-  const [gameState, setGameState] = useState<GameState>('TWENTY_KEY_THEATER');
-  const [topoFocusKey, setTopoFocusKey] = useState<string>('h');
-  const [topoTrainerOrder, setTopoTrainerOrder] = useState<TopologyDrillOrder>('sequential');
+  const [gameState, setGameState] = useState<GameState>('TITLE_MENU');
+  const [topoFocusKey, setTopoFocusKey] = useState<string>('q');
+  const [topoTrainerOrder, setTopoTrainerOrder] = useState<TopologyDrillOrder>('group_drill');
+  const [topoGroupPresetId, setTopoGroupPresetId] = useState<TopologyGroupPresetId>('all_20_sequential');
   const [returnStateFromPalace, setReturnStateFromPalace] = useState<'TITLE_MENU' | 'PLAYING'>(
     'TITLE_MENU'
   );
@@ -887,7 +888,11 @@ export default function App() {
         }
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          startPlay('reflex', null, 'root');
+          synth.playClick();
+          setTopoFocusKey('q');
+          setTopoTrainerOrder('group_drill');
+          setTopoGroupPresetId('all_20_sequential');
+          setGameState('TOPOLOGY_TRAINER');
         }
       } else if (gameState === 'PLAYING') {
         if (e.key === 'Escape') {
@@ -1218,7 +1223,7 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 wash-enter-soft">
-                {/* Pillar 01: Memory Palace & Cloud Muscle Reflex */}
+                {/* Pillar 01: 20-Key Topology & Muscle Reflex */}
                 <section
                   aria-labelledby="pillar-palace-title"
                   className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
@@ -1229,29 +1234,35 @@ export default function App() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular text-[var(--dojo-ochre)] mb-2">
-                      <span>01 · {t('建立字根空間形感')}</span>
-                      <span>{t('手眼直覺')}</span>
+                      <span>01 · {t('二十筆勢與肌肉記憶')}</span>
+                      <span>{t('共形直覺')}</span>
                     </div>
                     <h2
                       id="pillar-palace-title"
                       className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
                     >
-                      {t('記憶宮殿 · 雲圖肌肉反射')}
+                      {t('二十筆勢 · 拓撲肌肉反射')}
                     </h2>
                     <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
-                      {t('以象形筆畫建立 25 鍵空間記憶宮殿，落指即現雲圖。不追速率與積分，只把字根分布刻入肌肉。')}
+                      {t('以《靈明尖向圖》統一 20 鍵筆法焦形，從全 20 鍵循序練透、動畫劇場到三景深雲圖反射，一氣建立指尖空間直覺。')}
                     </p>
                   </div>
 
                   <div className="flex flex-col gap-2.5">
                     <button
                       type="button"
-                      onClick={() => startPlay('reflex', null, 'root')}
+                      onClick={() => {
+                        synth.playClick();
+                        setTopoFocusKey('q');
+                        setTopoTrainerOrder('group_drill');
+                        setTopoGroupPresetId('all_20_sequential');
+                        setGameState('TOPOLOGY_TRAINER');
+                      }}
                       className="w-full flex items-center justify-between gap-3 px-5 py-3.5 bg-[var(--dojo-crimson)] hover:bg-[var(--dojo-crimson-hover)] active:scale-[0.995] text-white rounded-xl shadow-md transition-all cursor-pointer"
                     >
                       <span className="inline-flex items-center gap-2.5 text-base font-bold whitespace-nowrap">
                         <Play className="w-4 h-4 fill-current shrink-0" />
-                        <span>{t('開始雲圖肌肉反射')}</span>
+                        <span>{t('進入 20 鍵肌肉記憶練習')}</span>
                       </span>
                       <ArrowRight className="w-4 h-4 shrink-0" />
                     </button>
@@ -1259,32 +1270,15 @@ export default function App() {
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => openPalaceTrainer('q', 'template', 'TITLE_MENU', 'sequential')}
-                        title={t('沿字根雲圖結構逐根移動焦點打字，確立各字根相對於主根的大致方位')}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-ochre)]/45 bg-[var(--dojo-ochre-wash)] hover:opacity-90 text-[var(--dojo-ochre)] transition-opacity whitespace-nowrap cursor-pointer"
+                        onClick={() => {
+                          synth.playClick();
+                          setGameState('TWENTY_KEY_THEATER');
+                        }}
+                        title={t('完整收錄靈明 20 鍵書法拓撲演變動畫、推牆阻尼示範與 A–Z 全部字根大字打印譜')}
+                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-crimson)]/40 bg-[var(--dojo-crimson-wash)] hover:opacity-90 text-[var(--dojo-crimson-text)] transition-opacity whitespace-nowrap cursor-pointer"
                       >
-                        <Compass className="w-3.5 h-3.5 shrink-0" />
-                        <span>{t('雲圖循序打字')}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => openPalaceTrainer('q', 'variant_cloud', 'TITLE_MENU', 'sequential')}
-                        title={t('維持原雲圖空間排布，隨機替換包含分支字根與變形根的漢字並高亮筆畫')}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-pine)]/45 bg-[var(--dojo-pine-wash)] hover:opacity-90 text-[var(--dojo-pine-text)] transition-opacity whitespace-nowrap cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                        <span>{t('萬象變根漢字雲圖')}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => openPalaceTrainer('q', 'template', 'TITLE_MENU', 'cross_key_jump')}
-                        title={t('高難度進階：跨 20 個宮殿隨機跳躍打亂字根，切換對應宮殿雲圖測試方位直覺')}
-                        className="col-span-2 inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-crimson)]/40 bg-[var(--dojo-crimson-wash)] hover:opacity-90 text-[var(--dojo-crimson-text)] transition-opacity whitespace-nowrap cursor-pointer"
-                      >
-                        <Target className="w-3.5 h-3.5 shrink-0" />
-                        <span>{t('跨鍵跳躍 · 隨機亂序雲圖測試')}</span>
+                        <Feather className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('二十筆勢動畫劇場')}</span>
                       </button>
 
                       <button
@@ -1293,34 +1287,20 @@ export default function App() {
                           synth.playClick();
                           setGameState('TOPOLOGICAL_PALACE');
                         }}
-                        title={t('以書法拓撲筆勢作為記憶宮殿行進路線，將全部 249 個簡體字根按起勢與聲韻順序排布並支援實鍵閉環練習')}
-                        className="col-span-2 inline-flex items-center justify-between gap-3 px-4 py-3 text-xs font-semibold rounded-lg border border-[var(--dojo-crimson)]/50 bg-[var(--dojo-crimson-wash)] hover:opacity-92 text-[var(--dojo-crimson-text)] transition-opacity cursor-pointer"
+                        title={t('以書法拓撲筆勢作為記憶宮殿行進路線，按起勢與聲韻順序排布全部 249 簡體字根')}
+                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-ochre)]/45 bg-[var(--dojo-ochre-wash)] hover:opacity-90 text-[var(--dojo-ochre)] transition-opacity whitespace-nowrap cursor-pointer"
                       >
-                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                          <Compass className="w-4 h-4 shrink-0" />
-                          <span>{t('筆勢行徑 · 新拓撲記憶宮殿')}</span>
-                        </span>
-                        <span className="text-[11px] font-mono-tabular opacity-85 whitespace-nowrap">
-                          {t('20 宮 249 根 · 起勢＋聲韻')}
-                        </span>
+                        <Compass className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t('筆勢記憶宮殿 (249根)')}</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => {
-                          synth.playClick();
-                          setGameState('TWENTY_KEY_THEATER');
-                        }}
-                        title={t('完整收錄靈明 20 個輔音鍵的書法拓撲演變動畫與運指方向圖，支援實鍵試筆與臨帖行氣')}
-                        className="col-span-2 inline-flex items-center justify-between gap-3 px-4 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors cursor-pointer"
+                        onClick={() => startPlay('reflex', null, 'root')}
+                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
                       >
-                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                          <Feather className="w-4 h-4 text-[var(--dojo-crimson)] shrink-0" />
-                          <span>{t('二十筆勢 · 書法拓撲演變劇場')}</span>
-                        </span>
-                        <span className="text-[11px] font-mono-tabular text-[var(--dojo-text-sub)] whitespace-nowrap">
-                          {t('20 鍵 82 根水墨動畫')}
-                        </span>
+                        <Target className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
+                        <span>{t('三景深反射打字')}</span>
                       </button>
 
                       <button
@@ -1328,53 +1308,14 @@ export default function App() {
                         onClick={() => openPalaceCloud('TITLE_MENU', 'keyboard')}
                         className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
                       >
-                        <Compass className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
+                        <Layers className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
                         <span>{t('25 鍵宮殿圖譜')}</span>
                       </button>
-
-                      <button
-                        type="button"
-                        onClick={() => openPalaceCloud('TITLE_MENU', 'atlas')}
-                        title={t('以十指上下姿勢鏈與動作感覺圖示記憶 26 鍵位置')}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-pine)]/40 bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
-                        <span>{t('指尖動作圖示')}</span>
-                      </button>
-
-                      <div className="col-span-2 grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleLaunchChamberXrayDrill(null, false, 'TITLE_MENU')}
-                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <ScanSearch className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
-                          <span>{t('字中辨根')}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => startPlay('weakkey', null, 'root')}
-                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <Target className="w-3.5 h-3.5 text-[var(--dojo-crimson)] shrink-0" />
-                          <span>{t('弱點字根聚焦')}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => startPlay('reflex', null, 'char')}
-                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <Layers className="w-3.5 h-3.5 text-[var(--dojo-text-sub)] shrink-0" />
-                          <span>{t('整字自分割練習')}</span>
-                        </button>
-                      </div>
                     </div>
                   </div>
                 </section>
 
-                {/* Pillar 02: Character Decomposition Principles & Lookup */}
+                {/* Pillar 02: Character Decomposition Principles & Live Writing */}
                 <section
                   aria-labelledby="pillar-split-title"
                   className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
@@ -1386,16 +1327,16 @@ export default function App() {
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular text-[var(--dojo-pine-text)] mb-2">
                       <span>02 · {t('通曉拆字理則')}</span>
-                      <span>{t('查碼即練')}</span>
+                      <span>{t('查碼實戰')}</span>
                     </div>
                     <h2
                       id="pillar-split-title"
                       className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
                     >
-                      {t('拆字原則 · 彩墨通理與查碼')}
+                      {t('拆字原則 · 查碼與文心實戰')}
                     </h2>
                     <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
-                      {t('掌握「順筆取根、取大優先、四碼封頂、簡碼直上」四則；隨時查驗單字拆法並以散文短句實感過渡。')}
+                      {t('掌握「順筆取根、取大優先、四碼封頂、簡碼直上」四則；隨時查驗單字拆法並以短文抄經流暢過渡。')}
                     </p>
                   </div>
 
@@ -1486,7 +1427,7 @@ export default function App() {
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-mono-tabular text-[var(--dojo-ochre)]">
-                      {t('作家純形單鍵工坊')}
+                      {t('作家素形單鍵工坊')}
                     </span>
                     <span className="text-[var(--dojo-text-muted)]">·</span>
                     <span className="text-[var(--dojo-text-sub)]">
@@ -1496,7 +1437,7 @@ export default function App() {
                   <p className="text-sm text-[var(--dojo-text)]">
                     {t('素形單鍵 · 臨紙試寫與自由起草台')}
                     <span className="text-xs text-[var(--dojo-text-muted)] ml-2">
-                      {t('專為普通實體鍵盤設計，75% 左右交替，可直接試寫散文並反查 1,067 簡體字四碼')}
+                      {t('可直接試寫散文並反查 1,067 簡體字四碼')}
                     </span>
                   </p>
                 </div>
@@ -1522,7 +1463,7 @@ export default function App() {
                     className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
-                    <span>{t('並擊對照實驗室')}</span>
+                    <span>{t('並擊對照')}</span>
                   </button>
                 </div>
               </div>
@@ -1531,10 +1472,10 @@ export default function App() {
             {/* Quiet writer philosophy footer */}
             <footer className="relative z-10 px-6 sm:px-10 pb-6 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--dojo-text-muted)]">
               <span>
-                {t('熟習字根雲圖分布與拆字法則後，即可在 Obsidian 裡直接以原輸入法自然書寫 · 貴在知行合一')}
+                {t('熟習二十筆勢焦形與拆字法則後，即可自然盲打書寫 · 貴在知行合一')}
               </span>
               <span className="hidden sm:inline font-mono-tabular">
-                {t('Enter / Space 開始雲圖肌肉反射')}
+                {t('Enter / Space 進入 20 鍵肌肉記憶練習')}
               </span>
             </footer>
           </div>
@@ -1706,6 +1647,7 @@ export default function App() {
         <TopologyMuscleTrainer
           initialKey={topoFocusKey}
           initialOrder={topoTrainerOrder}
+          initialGroupPresetId={topoGroupPresetId}
           scriptMode={scriptMode}
           themeMode={themeMode}
           onChangeThemeMode={handleChangeThemeMode}

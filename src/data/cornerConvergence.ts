@@ -1961,7 +1961,7 @@ function detectKeyGestureFocus(
     return detectHCorners(node, allStrokes, sampledLists);
   }
 
-  // Y: Right-Hand Mirror Muscle-Memory Resistance (抗阻斜推 ⊢ — J→Y ↖ finger push from bottom-right)
+  // Y: Right-Hand Mirror Muscle-Memory Resistance (左上推墙 ⊢ — J→Y ↖ finger push from bottom-right)
   // Exact mirror of T: bottom-right blue starting segment on 大/夫/糸/瓦, virtual cool green-blue ↖ arrow on 王/非,
   // and 100% of remaining strokes (zero unlit gaps!) glowing vermilion red as the upper-left resistance barrier.
   if (key === 'y') {
@@ -2253,7 +2253,7 @@ function detectKeyGestureFocus(
     return detectCrossFocus('q', node, allStrokes, sampledLists);
   }
 
-  // T: Pure Muscle-Memory Resistance (阻力受阻 ⊣ — full-body resistance wall + blue starting thrust entry)
+  // T: Pure Muscle-Memory Resistance (右上推墙 ⊣ — full-body resistance wall + blue starting thrust entry)
   // Zero unlit gaps: ALL remaining strokes of the radical form the solid vermilion resistance wall!
   // Radicals with 撇/提 render ONLY their starting segment in cool blue ("hard to push forward");
   // radicals without 撇/提 (丶/乀) render 100% red with a virtual cool green-blue F→T (↗) finger vector.
