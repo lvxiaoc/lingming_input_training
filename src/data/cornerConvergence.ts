@@ -1125,7 +1125,7 @@ function detectBDownRightTip(
     return f.length >= 2 ? toMorphStroke(f) : fallback;
   };
 
-  // 彐, 肀, 隶, 臣 -> real bottom-right ┘ corner!
+  // 彐, 肀, 隶, 臣 -> clean single bottom-right ┘ right-angle corner!
   if (node.id === 'b-ji' && sampledLists.length >= 3) {
     const bot = filterToStroke(sampledLists[2], (pt) => pt.x >= 0.44, allStrokes[2]);
     const right = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.46, allStrokes[0]);
@@ -1580,7 +1580,12 @@ function detectGRightCorner(
   }
 
   if (node.id === 'g-qi' && sampledLists.length >= 2) {
-    const corner = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.36 && pt.y <= 0.78, allStrokes[1]);
+    // Only keep the compact top-right ┐ bend (stop before lower slant & upward hook at x=0.86, y=0.72)
+    const corner = filterToStroke(
+      sampledLists[1],
+      (pt) => pt.x >= 0.42 && pt.x <= 0.68 && pt.y <= 0.70,
+      allStrokes[1]
+    );
     return {
       targetMode: 'point_corner',
       vertex: { x: 0.64, y: 0.55 },
@@ -1655,6 +1660,8 @@ function detectJLeftT(
 
   let arms: MorphBrushStroke[] = [];
   let virtualLinks: Array<{ from: { x: number; y: number }; to: { x: number; y: number } }> | undefined;
+  let shapeSymbol = '┫';
+  let shapeLabel = '左向丁字 ┫';
 
   if (node.id === 'j-cun' && sampledLists.length >= 3) {
     const spine = filterToStroke(sampledLists[1], (pt) => pt.y <= 0.72, allStrokes[1]);
@@ -1701,16 +1708,36 @@ function detectJLeftT(
     arms = [spine];
     virtualLinks = [{ from: { x: 0.44, y: 0.41 }, to: { x: 0.73, y: 0.41 } }];
   } else if (node.id === 'j-kan' && allStrokes.length >= 2) {
-    arms = [allStrokes[1]];
-    virtualLinks = [{ from: { x: 0.46, y: 0.53 }, to: { x: 0.76, y: 0.53 } }];
-  } else if (node.id === 'j-xiang' && sampledLists.length >= 3) {
-    const spine = filterToStroke(sampledLists[2], (pt) => pt.x >= 0.77 && pt.y >= 0.34 && pt.y <= 0.80, allStrokes[2]);
-    arms = [spine];
-    virtualLinks = [{ from: { x: 0.54, y: 0.58 }, to: { x: 0.79, y: 0.58 } }];
+    // 凵: upward-opening U-trough (inverted 冂), pure real strokes
+    arms = [allStrokes[0], allStrokes[1]];
+    shapeSymbol = '凵';
+    shapeLabel = '上敞凹槽 凵';
+  } else if (node.id === 'j-xiang' && sampledLists.length >= 6) {
+    // 向: inner 口's left vertical + bottom bar + right vertical form an upward-opening U-trough (凵)
+    const innerRight = filterToStroke(
+      sampledLists[4],
+      (pt) => pt.x >= 0.61 && pt.y >= 0.485,
+      allStrokes[4]
+    );
+    arms = [allStrokes[3], allStrokes[5], innerRight];
+    shapeSymbol = '凵';
+    shapeLabel = '上敞凹槽 凵';
   } else if (node.id === 'j-shipang' && sampledLists.length >= 3) {
-    const spine = filterToStroke(sampledLists[2], (pt) => pt.x <= 0.48 && pt.y >= 0.44 && pt.y <= 0.84, allStrokes[2]);
-    arms = [spine];
-    virtualLinks = [{ from: { x: 0.24, y: 0.64 }, to: { x: 0.46, y: 0.64 } }];
+    // 饣: top horizontal of 横折钩 + vertical stem of 竖提, with vertical extended upward to cross the top horizontal (┳ / 丁)
+    const topBar = filterToStroke(
+      sampledLists[1],
+      (pt) => pt.y <= 0.32 && pt.x <= 0.75,
+      allStrokes[1]
+    );
+    const spine = filterToStroke(
+      sampledLists[2],
+      (pt) => pt.x <= 0.48 && pt.y >= 0.44 && pt.y <= 0.84,
+      allStrokes[2]
+    );
+    arms = [topBar, spine];
+    virtualLinks = [{ from: { x: 0.46, y: 0.45 }, to: { x: 0.46, y: 0.23 } }];
+    shapeSymbol = '┳';
+    shapeLabel = '垂丁交错 ┳';
   } else if (node.id === 'j-tou' && sampledLists.length >= 2) {
     const leftBar = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.20 && pt.x <= 0.52, allStrokes[1]);
     arms = [leftBar];
@@ -1728,16 +1755,22 @@ function detectJLeftT(
     cornerArms: arms,
     virtualLinks,
     shapeType: 'slant_blade',
-    shapeSymbol: '┫',
-    shapeLabel: '左向丁字 ┫',
+    shapeSymbol,
+    shapeLabel,
   };
 }
 
 // 4i. M Key: J→M (↘) Weighted Calligraphic Na-Foot / XieGou (㇂ 一波三折·重顿捺脚)
 function detectMSweepHook(
   node: RadicalMorphNode,
-  allStrokes: MorphBrushStroke[]
+  allStrokes: MorphBrushStroke[],
+  sampledLists: Pt2[][]
 ): FocusSpecResult {
+  const filterToStroke = (pts: Pt2[], pred: (pt: Pt2) => boolean, fallback: MorphBrushStroke): MorphBrushStroke => {
+    const f = pts.filter(pred);
+    return f.length >= 2 ? toMorphStroke(f) : fallback;
+  };
+
   if (node.id === 'm-shuxin' && allStrokes.length >= 1) {
     return {
       targetMode: 'shape_target',
@@ -1750,40 +1783,51 @@ function detectMSweepHook(
       shapeLabel: '重顿捺锋 ㇂',
     };
   }
-  if (node.id === 'm-zuoshou') {
+  // 𠂇 -> real-stroke obtuse corner (_/ ~108°) pointing & terminating bottom-right (↘)
+  if (node.id === 'm-zuoshou' && sampledLists.length >= 2) {
+    const leftBar = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.22 && pt.x <= 0.465, allStrokes[1]);
+    const upperPie = filterToStroke(sampledLists[0], (pt) => pt.y >= 0.16 && pt.y <= 0.415, allStrokes[0]);
     return {
       targetMode: 'shape_target',
-      vertex: { x: 0.68, y: 0.28 },
-      cornerArms: [],
-      virtualLinks: [{ from: { x: 0.50, y: 0.16 }, to: { x: 0.85, y: 0.42 } }],
-      brushStyle: 'm_heavy_na',
+      vertex: { x: 0.453, y: 0.4 },
+      cornerArms: [leftBar, upperPie],
       shapeType: 'sweep_hook',
       shapeSymbol: '㇂',
-      shapeLabel: '重顿捺锋 ㇂',
+      shapeLabel: '右下钝角 ↘',
     };
   }
-  if (node.id === 'm-shi') {
+  // 尸 -> compact bottom-right small right-angle (┘) of upper 口, showing ↘ direction & stop point
+  if (node.id === 'm-shi' && sampledLists.length >= 3) {
+    const rightVert = filterToStroke(sampledLists[1], (pt) => pt.x >= 0.72 && pt.y >= 0.24, allStrokes[1]);
+    const botBar = filterToStroke(sampledLists[2], (pt) => pt.x >= 0.52, allStrokes[2]);
     return {
       targetMode: 'shape_target',
-      vertex: { x: 0.52, y: 0.35 },
-      cornerArms: [],
-      virtualLinks: [{ from: { x: 0.28, y: 0.23 }, to: { x: 0.78, y: 0.47 } }],
-      brushStyle: 'm_heavy_na',
+      vertex: { x: 0.76, y: 0.455 },
+      cornerArms: [botBar, rightVert],
       shapeType: 'sweep_hook',
       shapeSymbol: '㇂',
-      shapeLabel: '重顿捺锋 ㇂',
+      shapeLabel: '右下止角 ┘',
     };
   }
-  if (node.id === 'm-che') {
+  // 车 -> compact bottom-right small right-angle (┘) of inner enclosed cell (𠃋 horizontal meeting center 丨)
+  if (node.id === 'm-che' && sampledLists.length >= 4) {
+    const midBar = filterToStroke(
+      sampledLists[0],
+      (pt) => pt.x >= 0.30 && pt.x <= 0.53 && pt.y >= 0.51,
+      allStrokes[0]
+    );
+    const centerVert = filterToStroke(
+      sampledLists[3],
+      (pt) => pt.y >= 0.32 && pt.y <= 0.55,
+      allStrokes[3]
+    );
     return {
       targetMode: 'shape_target',
-      vertex: { x: 0.54, y: 0.49 },
-      cornerArms: [],
-      virtualLinks: [{ from: { x: 0.24, y: 0.27 }, to: { x: 0.86, y: 0.72 } }],
-      brushStyle: 'm_heavy_na',
+      vertex: { x: 0.52, y: 0.543 },
+      cornerArms: [midBar, centerVert],
       shapeType: 'sweep_hook',
       shapeSymbol: '㇂',
-      shapeLabel: '重顿捺锋 ㇂',
+      shapeLabel: '右下止角 ┘',
     };
   }
 
@@ -2421,7 +2465,7 @@ function detectKeyGestureFocus(
 
   // M: Bold Down-Right Sweeping Hook / Na (㇂ / ㇏ ↘)
   if (key === 'm') {
-    return detectMSweepHook(node, allStrokes);
+    return detectMSweepHook(node, allStrokes, sampledLists);
   }
 
   // W: Isolated Curved Inflection / S-Wave / Hook Turn (∿ 游丝弯弧)
