@@ -11,6 +11,7 @@ const PHRASE_REPLACEMENTS: Array<[string, string]> = [
   ['資訊', '信息'],
   ['匯入', '导入'],
   ['匯出', '导出'],
+  ['列印', '打印'],
   ['恢復', '恢复'],
   ['重複', '重复'],
   ['複訓', '复训'],
@@ -618,6 +619,10 @@ const CHAR_MAP: Record<string, string> = {
   曉: '晓',
   貴: '贵',
   參: '参',
+  擋: '挡',
+  勁: '劲',
+  縫: '缝',
+  帶: '带',
 };
 
 const MNEMONIC_PROSE_TOKENS: Array<[string, string]> = [

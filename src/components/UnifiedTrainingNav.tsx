@@ -28,7 +28,7 @@ const TRAINING_MODES: Array<{
   {
     id: 'palace_walk',
     label: '宮殿巡航',
-    tip: '第一步 · 記憶宮殿巡航（基本雲圖與萬象變根漢字）',
+    tip: '第一步 · 記憶宮殿巡航（基本雲圖、焦形符號宮與萬象變根）',
   },
   {
     id: 'topology_muscle',

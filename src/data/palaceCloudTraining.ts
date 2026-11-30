@@ -21,7 +21,7 @@ import { ALL_DRILL_CHARS } from './drillLexicon';
 import { loadPalaceOverrides, PalaceOverridesMap } from './palaceEditor';
 import { CharScript, matchesScript, ScriptMode } from './scriptFilter';
 
-export type PalaceCloudTrainMode = 'template' | 'variant_cloud';
+export type PalaceCloudTrainMode = 'template' | 'variant_cloud' | 'symbol_palace';
 export type PalaceWalkOrder = 'sequential' | 'chamber_shuffle' | 'cross_key_jump';
 
 export interface CloudWalkStep {

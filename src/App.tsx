@@ -21,6 +21,7 @@ import {
   BookOpen,
   ArrowLeftRight,
   Feather,
+  Shapes,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -623,8 +624,8 @@ export default function App() {
         startPlay('reflex', [], 'root', scaffoldMode);
       } else if (targetMode === 'palace_walk') {
         openPalaceTrainer(
-          singleChamberKey ?? topoFocusKey ?? 'q',
-          'template',
+          singleChamberKey ?? topoFocusKey ?? palaceTrainerConfig.key ?? 'q',
+          palaceTrainerConfig.mode,
           'TITLE_MENU',
           'sequential'
         );
@@ -635,7 +636,15 @@ export default function App() {
         setGameState('DECOMPOSITION_LAB');
       }
     },
-    [openPalaceTrainer, scaffoldMode, singleChamberKey, startPlay, topoFocusKey]
+    [
+      openPalaceTrainer,
+      palaceTrainerConfig.key,
+      palaceTrainerConfig.mode,
+      scaffoldMode,
+      singleChamberKey,
+      startPlay,
+      topoFocusKey,
+    ]
   );
 
   const nextProgression = useMemo<{
@@ -1297,13 +1306,13 @@ export default function App() {
                         <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-3 gap-1.5">
                         <button
                           type="button"
                           onClick={() =>
                             openPalaceTrainer('q', 'template', 'TITLE_MENU', 'sequential')
                           }
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Layers className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
                           <span>{t('基本雲圖')}</span>
@@ -1312,12 +1321,23 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() =>
+                            openPalaceTrainer('t', 'symbol_palace', 'TITLE_MENU', 'sequential')
+                          }
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-ochre)]/40 bg-[var(--dojo-ochre-wash)]/75 hover:bg-[var(--dojo-ochre)]/20 text-[var(--dojo-text-bright)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Shapes className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
+                          <span>{t('焦形符號宮')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
                             openPalaceTrainer('q', 'variant_cloud', 'TITLE_MENU', 'sequential')
                           }
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <ScanSearch className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
-                          <span>{t('萬象變根漢字')}</span>
+                          <span>{t('萬象變根')}</span>
                         </button>
                       </div>
                     </div>
@@ -1664,6 +1684,11 @@ export default function App() {
           onBack={() => setGameState(palaceTrainerConfig.returnTo)}
           onBackToHome={() => setGameState('TITLE_MENU')}
           onSwitchTrainingMode={handleSwitchTrainingMode}
+          onModeChange={(nextMode) =>
+            setPalaceTrainerConfig((prev) =>
+              prev.mode === nextMode ? prev : { ...prev, mode: nextMode }
+            )
+          }
         />
       )}
 

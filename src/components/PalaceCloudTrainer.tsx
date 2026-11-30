@@ -7,10 +7,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Crosshair,
+  LayoutGrid,
   RefreshCw,
   RotateCcw,
   Route,
   ScanSearch,
+  Shapes,
   Shuffle,
   SlidersHorizontal,
   Sparkles,
@@ -48,6 +50,17 @@ import {
   resolveCloudStepFocal,
   TopologyFocalSvgOverlay,
 } from './TopologyFocalSvgOverlay';
+import {
+  buildSymbolPalaceChamber,
+  buildSymbolPalaceCrossDeck,
+  getNextSymbolPalaceKey,
+  getPrevSymbolPalaceKey,
+  MUSCLE_SUPER_CLUSTERS,
+  SYMBOL_PALACE_SPECS,
+  SymbolCrossKeyDeck,
+} from '../data/symbolPalace';
+import { SymbolPalaceSvg } from './SymbolPalaceSvg';
+import { SymbolPalaceAtlasModal } from './SymbolPalaceAtlasModal';
 import { TrainingShellMode, UnifiedTrainingNav } from './UnifiedTrainingNav';
 
 interface PalaceCloudTrainerProps {
@@ -65,6 +78,7 @@ interface PalaceCloudTrainerProps {
   onBack: () => void;
   onBackToHome?: () => void;
   onSwitchTrainingMode?: (mode: TrainingShellMode) => void;
+  onModeChange?: (mode: PalaceCloudTrainMode) => void;
 }
 
 type KeyScope = 'full' | 'da';
@@ -101,6 +115,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
   onBack,
   onBackToHome,
   onSwitchTrainingMode,
+  onModeChange,
 }) => {
   const t = useUiText();
   const uiScript = useUiScript();
@@ -112,11 +127,27 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
   const [trainMode, setTrainMode] = useState<PalaceCloudTrainMode>(initialMode);
   const [walkOrder, setWalkOrder] = useState<PalaceWalkOrder>(initialOrder);
   const [keyScope, setKeyScope] = useState<KeyScope>('full');
-  const [centerFocus, setCenterFocus] = useState<boolean>(true);
+  const [centerFocus, setCenterFocus] = useState<boolean>(() => initialMode !== 'symbol_palace');
   const [showTopoFocus, setShowTopoFocus] = useState<boolean>(false);
   const [showStrokeFlow, setShowStrokeFlow] = useState<boolean>(false);
   const [includeMonument, setIncludeMonument] = useState<boolean>(false);
   const [chamberPickerOpen, setChamberPickerOpen] = useState<boolean>(false);
+  const [pickerGrouping, setPickerGrouping] = useState<'clusters' | 'rows'>(() =>
+    initialMode === 'symbol_palace' ? 'clusters' : 'rows'
+  );
+  const [atlasOpen, setAtlasOpen] = useState<boolean>(false);
+
+  const selectTrainMode = useCallback(
+    (nextMode: PalaceCloudTrainMode) => {
+      setTrainMode(nextMode);
+      onModeChange?.(nextMode);
+      if (nextMode === 'symbol_palace') {
+        setPickerGrouping('clusters');
+        setCenterFocus(false);
+      }
+    },
+    [onModeChange]
+  );
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [chromeCalm, setChromeCalm] = useState<boolean>(false);
   const [overrides, setOverrides] = useState<PalaceOverridesMap>(() => loadPalaceOverrides());
@@ -145,6 +176,12 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
     carriersByKey: {},
   }));
 
+  // Cross-key 20-palace jump deck for standardized focal symbol palace
+  const [symbolCrossDeck, setSymbolCrossDeck] = useState<SymbolCrossKeyDeck>(() => ({
+    chambersByKey: {},
+    deck: [],
+  }));
+
   const errorTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -159,16 +196,25 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
     };
   }, []);
 
+  const isSymbolPalace = trainMode === 'symbol_palace';
+
   const chamberSteps = useMemo(
     () => buildCloudWalkSequence(chamberKey, scriptMode, includeMonument, overrides),
     [chamberKey, scriptMode, includeMonument, overrides]
   );
 
-  // Sync single-chamber deck & carriers when chamber / script / monument-toggle changes
+  const symbolChamberModel = useMemo(
+    () => buildSymbolPalaceChamber(chamberKey, scriptMode),
+    [chamberKey, scriptMode]
+  );
+
+  const activeSingleChamberSteps = isSymbolPalace ? symbolChamberModel.steps : chamberSteps;
+
+  // Sync single-chamber deck & carriers when chamber / script / mode / monument-toggle changes
   useEffect(() => {
     const freshCarriers = sampleEnhancedCloudCarriers(chamberSteps, chamberKey, scriptMode);
     setCarriersMap(freshCarriers);
-    setShuffledChamberSteps(shuffleCloudSteps(chamberSteps));
+    setShuffledChamberSteps(shuffleCloudSteps(activeSingleChamberSteps));
     if (walkOrder !== 'cross_key_jump') {
       setActiveIdx(0);
       setTypedCode('');
@@ -179,13 +225,17 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
       setCombo(0);
       setErrorFlash(false);
     }
-  }, [chamberKey, chamberSteps, scriptMode, walkOrder]);
+  }, [chamberKey, chamberSteps, activeSingleChamberSteps, scriptMode, walkOrder]);
 
-  // Sync 20-key cross-jump deck when entering cross_key_jump or changing script/monument/overrides
+  // Sync 20-key cross-jump deck when entering cross_key_jump or changing script/monument/mode/overrides
   useEffect(() => {
     if (walkOrder !== 'cross_key_jump') return;
-    const deck = buildCrossKeyJumpDeck(scriptMode, includeMonument, overrides);
-    setCrossDeck(deck);
+    if (isSymbolPalace) {
+      setSymbolCrossDeck(buildSymbolPalaceCrossDeck(scriptMode));
+    } else {
+      const deck = buildCrossKeyJumpDeck(scriptMode, includeMonument, overrides);
+      setCrossDeck(deck);
+    }
     setActiveIdx(0);
     setTypedCode('');
     setCompletedIds(new Set());
@@ -194,13 +244,22 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
     setMissesCount(0);
     setCombo(0);
     setErrorFlash(false);
-  }, [walkOrder, scriptMode, includeMonument, overrides]);
+  }, [walkOrder, isSymbolPalace, scriptMode, includeMonument, overrides]);
 
   const queueSteps = useMemo(() => {
-    if (walkOrder === 'cross_key_jump') return crossDeck.deck;
+    if (walkOrder === 'cross_key_jump') {
+      return isSymbolPalace ? symbolCrossDeck.deck : crossDeck.deck;
+    }
     if (walkOrder === 'chamber_shuffle') return shuffledChamberSteps;
-    return chamberSteps;
-  }, [walkOrder, crossDeck.deck, shuffledChamberSteps, chamberSteps]);
+    return activeSingleChamberSteps;
+  }, [
+    walkOrder,
+    isSymbolPalace,
+    symbolCrossDeck.deck,
+    crossDeck.deck,
+    shuffledChamberSteps,
+    activeSingleChamberSteps,
+  ]);
 
   const activeStep = queueSteps[activeIdx] || queueSteps[0] || null;
 
@@ -212,10 +271,28 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
 
   const renderSteps = useMemo(() => {
     if (walkOrder === 'cross_key_jump') {
-      return crossDeck.stepsByKey[renderKey] || [];
+      return isSymbolPalace
+        ? symbolCrossDeck.chambersByKey[renderKey]?.steps || []
+        : crossDeck.stepsByKey[renderKey] || [];
     }
-    return chamberSteps;
-  }, [walkOrder, crossDeck.stepsByKey, renderKey, chamberSteps]);
+    return activeSingleChamberSteps;
+  }, [
+    walkOrder,
+    isSymbolPalace,
+    symbolCrossDeck.chambersByKey,
+    crossDeck.stepsByKey,
+    renderKey,
+    activeSingleChamberSteps,
+  ]);
+
+  const renderSymbolModel = useMemo(() => {
+    if (walkOrder === 'cross_key_jump' && symbolCrossDeck.chambersByKey[renderKey]) {
+      return symbolCrossDeck.chambersByKey[renderKey];
+    }
+    return renderKey === chamberKey
+      ? symbolChamberModel
+      : buildSymbolPalaceChamber(renderKey, scriptMode);
+  }, [walkOrder, symbolCrossDeck.chambersByKey, renderKey, chamberKey, symbolChamberModel, scriptMode]);
 
   const renderCarriers = useMemo(() => {
     if (walkOrder === 'cross_key_jump') {
@@ -269,6 +346,11 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
     (rerollCarriersToo = true) => {
       synth.playClick();
       if (walkOrder === 'cross_key_jump') {
+        if (isSymbolPalace) {
+          setSymbolCrossDeck(buildSymbolPalaceCrossDeck(scriptMode));
+          resetProgressOnly();
+          return;
+        }
         const nextDeck = buildCrossKeyJumpDeck(
           scriptMode,
           includeMonument,
@@ -281,9 +363,9 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
       }
 
       if (walkOrder === 'chamber_shuffle') {
-        setShuffledChamberSteps(shuffleCloudSteps(chamberSteps));
+        setShuffledChamberSteps(shuffleCloudSteps(activeSingleChamberSteps));
       }
-      if (rerollCarriersToo) {
+      if (rerollCarriersToo && !isSymbolPalace) {
         setCarriersMap((prev) =>
           sampleEnhancedCloudCarriers(chamberSteps, chamberKey, scriptMode, prev)
         );
@@ -291,10 +373,12 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
       resetProgressOnly();
     },
     [
+      activeSingleChamberSteps,
       chamberKey,
       chamberSteps,
       crossDeck.carriersByKey,
       includeMonument,
+      isSymbolPalace,
       overrides,
       resetProgressOnly,
       scriptMode,
@@ -365,13 +449,13 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
       synth.playClick();
       setWalkOrder(nextOrder);
       if (nextOrder === 'chamber_shuffle') {
-        setShuffledChamberSteps(shuffleCloudSteps(chamberSteps));
+        setShuffledChamberSteps(shuffleCloudSteps(activeSingleChamberSteps));
         resetProgressOnly();
       } else if (nextOrder === 'sequential') {
         resetProgressOnly();
       }
     },
-    [chamberSteps, resetProgressOnly]
+    [activeSingleChamberSteps, resetProgressOnly]
   );
 
   // Keyboard flow: zero-mouse zen control
@@ -391,7 +475,9 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
 
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (settingsOpen) {
+        if (atlasOpen) {
+          setAtlasOpen(false);
+        } else if (settingsOpen) {
           setSettingsOpen(false);
         } else if (chamberPickerOpen) {
           setChamberPickerOpen(false);
@@ -403,7 +489,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
         return;
       }
 
-      if (chamberPickerOpen || settingsOpen) return;
+      if (chamberPickerOpen || settingsOpen || atlasOpen) return;
 
       if (e.key === 'Backspace') {
         e.preventDefault();
@@ -428,29 +514,35 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
 
       if (e.key === '[') {
         e.preventDefault();
-        const flat = PALACE_ROW_GROUPS.flatMap((g) => g.keys);
-        const cur = flat.indexOf(renderKey);
-        switchChamber(flat[(cur - 1 + flat.length) % flat.length]);
+        if (isSymbolPalace) {
+          switchChamber(getPrevSymbolPalaceKey(renderKey));
+        } else {
+          const flat = PALACE_ROW_GROUPS.flatMap((g) => g.keys);
+          const cur = flat.indexOf(renderKey);
+          switchChamber(flat[(cur - 1 + flat.length) % flat.length]);
+        }
         return;
       }
 
       if (e.key === ']') {
         e.preventDefault();
-        switchChamber(getNextPalaceKey(renderKey));
+        switchChamber(
+          isSymbolPalace ? getNextSymbolPalaceKey(renderKey) : getNextPalaceKey(renderKey)
+        );
         return;
       }
 
       if (e.key === '1') {
         e.preventDefault();
         synth.playClick();
-        setTrainMode('template');
+        selectTrainMode('template');
         return;
       }
 
       if (e.key === '2') {
         e.preventDefault();
         synth.playClick();
-        setTrainMode('variant_cloud');
+        selectTrainMode('variant_cloud');
         return;
       }
 
@@ -479,6 +571,13 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
         return;
       }
 
+      if (e.key === '7') {
+        e.preventDefault();
+        synth.playClick();
+        selectTrainMode('symbol_palace');
+        return;
+      }
+
       if (e.key === '0') {
         e.preventDefault();
         handleReshuffleOrReroll(true);
@@ -488,7 +587,9 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
       if (roundDone && e.key === 'Enter') {
         e.preventDefault();
         if (walkOrder === 'sequential' && trainMode !== 'variant_cloud') {
-          switchChamber(getNextPalaceKey(renderKey));
+          switchChamber(
+            isSymbolPalace ? getNextSymbolPalaceKey(renderKey) : getNextPalaceKey(renderKey)
+          );
         } else {
           handleReshuffleOrReroll(true);
         }
@@ -555,14 +656,17 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
   }, [
     activeIdx,
     activeStep,
+    atlasOpen,
     chamberPickerOpen,
     combo,
     handleReshuffleOrReroll,
+    isSymbolPalace,
     jumpToStep,
     onBack,
     queueSteps.length,
     renderKey,
     roundDone,
+    selectTrainMode,
     selectWalkOrder,
     settingsOpen,
     switchChamber,
@@ -576,9 +680,13 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
 
   const monument = activePdf.monument;
   const monOv = overrides[monument.id];
-  const isMonumentActive = Boolean(activeStep?.isMonument && !roundDone);
-  const nextKey = getNextPalaceKey(renderKey);
-  const nextAnchor = LINGMING_CHAMBER_BY_KEY[nextKey]?.primaryAnchor || '';
+  const isMonumentActive = Boolean(!isSymbolPalace && activeStep?.isMonument && !roundDone);
+  const nextKey = isSymbolPalace
+    ? getNextSymbolPalaceKey(renderKey)
+    : getNextPalaceKey(renderKey);
+  const nextAnchor = isSymbolPalace
+    ? `${SYMBOL_PALACE_SPECS[nextKey]?.symbol ?? ''} ${t(SYMBOL_PALACE_SPECS[nextKey]?.name ?? '')}`
+    : LINGMING_CHAMBER_BY_KEY[nextKey]?.primaryAnchor || '';
 
   // Camera shift: when centerFocus is ON and a step is active, translate the whole cloud
   // so (activeStep.cx, activeStep.cy) lands dead-center at (50%, 50%) of the viewport!
@@ -617,34 +725,48 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
           : 'radial-gradient(circle at 50% 48%, #0E1520 0%, #090D14 62%, #070A10 100%)',
       }}
     >
-      {/* Unified Single-Row Top Bar — Identical height & calm rhythm across all 4 core training modes */}
-      <header className="relative z-30 shrink-0 h-12 px-4 sm:px-6 border-b border-[var(--dojo-border)] bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 backdrop-blur-md flex items-center justify-between gap-2.5">
-        <UnifiedTrainingNav
-          activeMode="palace_walk"
-          onBackToHome={onBackToHome ?? onBack}
-          onSelectMode={(nextMode) => {
-            if (onSwitchTrainingMode) onSwitchTrainingMode(nextMode);
-            else if (nextMode !== 'palace_walk') (onBackToHome ?? onBack)();
-          }}
-        />
+      {/* Unified Responsive Top Bar — Single calm row on desktop (lg+), clean 2-row wrap on mobile/tablet so 焦形符號宮 is always 1 tap away */}
+      <header className="relative z-30 shrink-0 min-h-12 lg:h-12 px-3 sm:px-6 py-1.5 lg:py-0 border-b border-[var(--dojo-border)] bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 backdrop-blur-md flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5">
+        <div className="w-full lg:w-auto overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <UnifiedTrainingNav
+            activeMode="palace_walk"
+            onBackToHome={onBackToHome ?? onBack}
+            onSelectMode={(nextMode) => {
+              if (onSwitchTrainingMode) onSwitchTrainingMode(nextMode);
+              else if (nextMode !== 'palace_walk') (onBackToHome ?? onBack)();
+            }}
+          />
+        </div>
 
-        {/* Center: Compact Palace Picker + Cloud Mode Switch */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Center: Compact Palace Picker + Always-Visible 3-Mode Switch (基本雲圖 | 焦形符號宮 | 萬象變根) */}
+        <div className="flex items-center gap-1.5 min-w-0 shrink-0">
           <button
             type="button"
             onClick={() => {
               synth.playClick();
               setSettingsOpen(false);
+              setPickerGrouping(isSymbolPalace ? 'clusters' : 'rows');
               setChamberPickerOpen((v) => !v);
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 text-xs font-semibold text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {walkOrder === 'cross_key_jump' ? (
               <>
                 <Shuffle className="w-3.5 h-3.5 text-[var(--dojo-crimson-text)]" />
                 <span className="font-display">
-                  {t('跨鍵')} · {activeChamber.primaryAnchor}
-                  {t('宮')}
+                  {isSymbolPalace
+                    ? `${t('跨鍵')}·${renderKey.toUpperCase()}${renderSymbolModel.spec.symbol}`
+                    : `${t('跨鍵')}·${activeChamber.primaryAnchor}`}
+                </span>
+              </>
+            ) : isSymbolPalace ? (
+              <>
+                <span className="font-mono-tabular text-[var(--dojo-ochre)] uppercase font-bold">
+                  {renderKey}
+                </span>
+                <span className="font-display">{renderSymbolModel.spec.symbol}</span>
+                <span className="hidden sm:inline font-display">
+                  {t(renderSymbolModel.spec.name)}
                 </span>
               </>
             ) : (
@@ -664,38 +786,75 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
           <div
             role="group"
             aria-label={t('切換記憶宮殿雲圖模式')}
-            className="hidden md:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)] shrink-0"
+            className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)] shrink-0"
           >
             <button
               type="button"
               onClick={() => {
                 synth.playClick();
-                setTrainMode('template');
+                selectTrainMode('template');
               }}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 trainMode === 'template'
                   ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] shadow-xs'
                   : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
               }`}
             >
-              {t('基本雲圖')}
+              <span className="sm:hidden">{t('雲圖')}</span>
+              <span className="hidden sm:inline">{t('基本雲圖')}</span>
+            </button>
+            <button
+              type="button"
+              title={t('以 20 標準拓撲符號為主軸，按字頻排列全部字根（快捷鍵 7）')}
+              onClick={() => {
+                synth.playClick();
+                selectTrainMode('symbol_palace');
+              }}
+              className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                trainMode === 'symbol_palace'
+                  ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] font-semibold shadow-xs'
+                  : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+              }`}
+            >
+              <Shapes className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span className="sm:hidden">{t('焦形宮')}</span>
+              <span className="hidden sm:inline">{t('焦形符號宮')}</span>
             </button>
             <button
               type="button"
               onClick={() => {
                 synth.playClick();
-                setTrainMode('variant_cloud');
+                selectTrainMode('variant_cloud');
               }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 trainMode === 'variant_cloud'
                   ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-pine-text)] shadow-xs'
                   : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
               }`}
             >
-              <ScanSearch className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('萬象變根')}</span>
+              <ScanSearch className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">{t('變根')}</span>
+              <span className="hidden sm:inline">{t('萬象變根')}</span>
             </button>
           </div>
+
+          {isSymbolPalace && (
+            <button
+              type="button"
+              onClick={() => {
+                synth.playClick();
+                setSettingsOpen(false);
+                setChamberPickerOpen(false);
+                setAtlasOpen(true);
+              }}
+              title={t('開啟 20 焦形記憶宮殿總圖（四大肌肉集群 · 可列印匯出）')}
+              className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 text-xs font-medium rounded-lg border border-[var(--dojo-ochre)]/40 bg-[var(--dojo-ochre-wash)] hover:bg-[var(--dojo-ochre)]/20 text-[var(--dojo-ochre)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">{t('20宮總圖')}</span>
+              <span className="hidden sm:inline xl:hidden">{t('總圖')}</span>
+            </button>
+          )}
         </div>
 
         {/* Right: Settings Popover + Theme + Speech + Mute */}
@@ -710,7 +869,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
               }}
               aria-expanded={settingsOpen}
               title={t('宮殿巡航設定')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                 settingsOpen
                   ? 'bg-[var(--dojo-surface-2)] border-[var(--dojo-border-strong)] text-[var(--dojo-text-bright)]'
                   : 'bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
@@ -726,7 +885,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
                   className="fixed inset-0 z-40"
                   onClick={() => setSettingsOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-80 z-50 rounded-xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface)] shadow-2xl p-3.5 flex flex-col gap-3">
+                <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] z-50 rounded-xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface)] shadow-2xl p-3.5 flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-[var(--dojo-text-bright)]">
                       {t('宮殿巡航設定')}
@@ -739,6 +898,57 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
+                  </div>
+
+                  {/* Cloud Mode Switch (accessible on all screen sizes inside Settings too) */}
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] text-[var(--dojo-text-muted)]">
+                      {t('宮殿主軸圖譜')}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          selectTrainMode('template');
+                        }}
+                        className={`py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                          trainMode === 'template'
+                            ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                            : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                        }`}
+                      >
+                        {t('基本雲圖')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          selectTrainMode('symbol_palace');
+                        }}
+                        className={`py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                          trainMode === 'symbol_palace'
+                            ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] font-semibold'
+                            : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                        }`}
+                      >
+                        {t('焦形符號宮')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          selectTrainMode('variant_cloud');
+                        }}
+                        className={`py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                          trainMode === 'variant_cloud'
+                            ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-pine-text)] font-semibold'
+                            : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                        }`}
+                      >
+                        {t('萬象變根')}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Walk Order */}
@@ -870,6 +1080,19 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
                       ))}
                     </div>
 
+                    <button
+                      type="button"
+                      onClick={() => {
+                        synth.playClick();
+                        setSettingsOpen(false);
+                        setAtlasOpen(true);
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg bg-[var(--dojo-ochre-wash)] hover:bg-[var(--dojo-ochre)]/20 border border-[var(--dojo-ochre)]/40 text-[var(--dojo-ochre)] transition-colors cursor-pointer"
+                    >
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                      <span>{t('開啟 20 焦形記憶宮殿總圖（可匯出列印）')}</span>
+                    </button>
+
                     {(trainMode === 'variant_cloud' || walkOrder !== 'sequential') && (
                       <button
                         type="button"
@@ -930,7 +1153,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
         </div>
       </header>
 
-      {/* Floating 20-Chamber Popover Picker (Hidden during distraction-free practice) */}
+      {/* Floating 20-Chamber Popover Picker (Supports both 4 Muscle Clusters & 3 Keyboard Rows) */}
       {chamberPickerOpen && (
         <div
           className="fixed inset-0 z-40 flex items-start justify-center pt-16 px-4 bg-black/35 backdrop-blur-xs"
@@ -940,22 +1163,57 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-2xl rounded-2xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface)] shadow-2xl p-5"
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-3">
                 <h2 className="font-display text-base font-bold text-[var(--dojo-text-bright)]">
-                  {t('切換記憶宮殿')}
+                  {t(isSymbolPalace ? '切換焦形符號宮' : '切換記憶宮殿')}
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    synth.playClick();
-                    setIncludeMonument((v) => !v);
-                  }}
-                  className="text-xs text-[var(--dojo-text-sub)] hover:text-[var(--dojo-ochre)] underline underline-offset-4 cursor-pointer"
-                >
-                  {t(includeMonument ? '目前含主字根起點' : '目前僅練分支字根（點擊含主根）')}
-                </button>
+
+                <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      synth.playClick();
+                      setPickerGrouping('clusters');
+                    }}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+                      pickerGrouping === 'clusters'
+                        ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] font-semibold'
+                        : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                    }`}
+                  >
+                    {t('四大肌肉集群')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      synth.playClick();
+                      setPickerGrouping('rows');
+                    }}
+                    className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+                      pickerGrouping === 'rows'
+                        ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                        : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                    }`}
+                  >
+                    {t('鍵盤三排')}
+                  </button>
+                </div>
+
+                {!isSymbolPalace && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      synth.playClick();
+                      setIncludeMonument((v) => !v);
+                    }}
+                    className="text-xs text-[var(--dojo-text-sub)] hover:text-[var(--dojo-ochre)] underline underline-offset-4 cursor-pointer"
+                  >
+                    {t(includeMonument ? '含主根起點' : '僅練分支（點此含主根）')}
+                  </button>
+                )}
               </div>
+
               <button
                 type="button"
                 onClick={() => setChamberPickerOpen(false)}
@@ -966,63 +1224,178 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
               </button>
             </div>
 
-            <div className="space-y-3">
-              {PALACE_ROW_GROUPS.map((grp) => (
-                <div key={grp.label} className="flex flex-wrap items-center gap-2">
-                  <span className="w-16 text-[11px] text-[var(--dojo-text-muted)] shrink-0">
-                    {t(grp.label)}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {grp.keys.map((k) => {
-                      const ch = LINGMING_CHAMBER_BY_KEY[k];
-                      const isCur = renderKey === k && walkOrder !== 'cross_key_jump';
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => switchChamber(k)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer ${
-                            isCur
-                              ? 'bg-[var(--dojo-ochre-wash)] border-[var(--dojo-ochre)] text-[var(--dojo-text-bright)] font-bold'
-                              : 'bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text)]'
-                          }`}
-                        >
-                          <span className="font-mono-tabular text-xs uppercase text-[var(--dojo-ochre)]">
-                            {k}
-                          </span>
-                          <span className="font-display font-bold">
-                            {ch?.primaryAnchor || ''}
-                          </span>
-                        </button>
-                      );
-                    })}
+            {pickerGrouping === 'clusters' ? (
+              <div className="space-y-3">
+                {MUSCLE_SUPER_CLUSTERS.map((cluster) => {
+                  const accent = isWash ? cluster.washAccentHex : cluster.accentHex;
+                  return (
+                    <div key={cluster.id} className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--dojo-text-bright)]">
+                          <span
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: accent }}
+                          />
+                          {t(`${cluster.order}. ${cluster.title}`)}
+                        </span>
+                        <span className="hidden sm:inline text-[11px] text-[var(--dojo-text-muted)]">
+                          {t(cluster.mantra)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {cluster.keys.map((k) => {
+                          const spec = SYMBOL_PALACE_SPECS[k];
+                          const isCur = renderKey === k && walkOrder !== 'cross_key_jump';
+                          return (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => switchChamber(k)}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm transition-colors cursor-pointer ${
+                                isCur
+                                  ? 'bg-[var(--dojo-ochre-wash)] border-[var(--dojo-ochre)] text-[var(--dojo-text-bright)] font-bold'
+                                  : 'bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text)]'
+                              }`}
+                            >
+                              <span
+                                className="font-mono-tabular text-xs uppercase font-bold"
+                                style={{ color: accent }}
+                              >
+                                {k}
+                              </span>
+                              <span className="font-display font-bold">{spec.symbol}</span>
+                              <span className="text-[11px] text-[var(--dojo-text-sub)]">
+                                {t(spec.name)}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {PALACE_ROW_GROUPS.map((grp) => (
+                  <div key={grp.label} className="flex flex-wrap items-center gap-2">
+                    <span className="w-16 text-[11px] text-[var(--dojo-text-muted)] shrink-0">
+                      {t(grp.label)}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {grp.keys.map((k) => {
+                        const ch = LINGMING_CHAMBER_BY_KEY[k];
+                        const spec = SYMBOL_PALACE_SPECS[k];
+                        const isCur = renderKey === k && walkOrder !== 'cross_key_jump';
+                        return (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => switchChamber(k)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer ${
+                              isCur
+                                ? 'bg-[var(--dojo-ochre-wash)] border-[var(--dojo-ochre)] text-[var(--dojo-text-bright)] font-bold'
+                                : 'bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text)]'
+                            }`}
+                          >
+                            <span className="font-mono-tabular text-xs uppercase text-[var(--dojo-ochre)]">
+                              {k}
+                            </span>
+                            <span className="font-display font-bold">
+                              {isSymbolPalace ? spec?.symbol : ch?.primaryAnchor || ''}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
-            <p className="mt-4 pt-3 border-t border-[var(--dojo-border)] text-xs text-[var(--dojo-text-sub)]">
-              {t('口訣')} · {uiMnemonic(activeChamber.mnemonic, uiScript)}
-            </p>
+            <div className="mt-4 pt-3 border-t border-[var(--dojo-border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--dojo-text-sub)]">
+              <span>
+                {isSymbolPalace
+                  ? `${t(renderSymbolModel.cluster.title)} · ${t(renderSymbolModel.spec.fingerRoute)} · ${t(renderSymbolModel.spec.muscleCue)}`
+                  : `${t('口訣')} · ${uiMnemonic(activeChamber.mnemonic, uiScript)}`}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  synth.playClick();
+                  setChamberPickerOpen(false);
+                  setAtlasOpen(true);
+                }}
+                className="inline-flex items-center gap-1 text-[var(--dojo-ochre)] hover:underline underline-offset-4 cursor-pointer"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>{t('查看 20 焦形總圖')}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* MAIN FULL-VIEWPORT ZEN STAGE: Moving Cloud with Stationary Centered Focal Point */}
       <main className="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+        {/* Whisper-quiet kinesthetic cluster anchor when in 焦形符號宮 mode (auto-fades during typing) */}
+        {isSymbolPalace && !roundDone && (
+          <div
+            className={`pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--dojo-border)]/70 bg-[var(--dojo-surface)]/65 backdrop-blur-xs text-[11px] text-[var(--dojo-text-sub)] whitespace-nowrap transition-opacity duration-500 ${
+              chromeCalm ? 'opacity-0' : 'opacity-85'
+            }`}
+          >
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{
+                backgroundColor: isWash
+                  ? renderSymbolModel.cluster.washAccentHex
+                  : renderSymbolModel.cluster.accentHex,
+              }}
+            />
+            <span className="font-medium text-[var(--dojo-text-bright)]">
+              {t(renderSymbolModel.cluster.title)}
+            </span>
+            <span className="opacity-40">·</span>
+            <span className="font-mono-tabular text-[var(--dojo-ochre)]">
+              {t(renderSymbolModel.spec.fingerRoute)}
+            </span>
+            <span className="hidden sm:inline opacity-40">·</span>
+            <span className="hidden sm:inline">{t(renderSymbolModel.spec.muscleCue)}</span>
+          </div>
+        )}
+
         {/* Moving Cloud Canvas:
             A square 100x100 SVG coordinate plane translated by (50 - activeStep.cx)%, (50 - activeStep.cy)%
             so the currently targeted radical / variant Hanzi glides effortlessly into dead screen center! */}
         <div
           className="relative flex items-center justify-center"
           style={{
-            width: 'min(82vw, 66vh, 560px)',
-            height: 'min(82vw, 66vh, 560px)',
+            width: 'min(90vw, 64vh, 560px)',
+            height: 'min(90vw, 64vh, 560px)',
             transform: `translate3d(${shiftPctX.toFixed(3)}%, ${shiftPctY.toFixed(3)}%, 0)`,
             transition: 'transform 420ms cubic-bezier(0.16, 1, 0.3, 1)',
             willChange: 'transform',
           }}
         >
+          {isSymbolPalace ? (
+            <SymbolPalaceSvg
+              model={renderSymbolModel}
+              isWash={isWash}
+              activeNodeId={activeStep?.nodeId ?? null}
+              completedIds={completedIds}
+              roundDone={roundDone}
+              errorFlash={errorFlash}
+              shouldBreatheCentered={shouldBreatheCentered}
+              showTopoFocus={showTopoFocus}
+              showStrokeFlow={showStrokeFlow}
+              showFingerVector
+              onStepClick={(step) => {
+                const qIdx = queueSteps.findIndex((q) => q.nodeId === step.nodeId);
+                if (qIdx >= 0) jumpToStep(qIdx);
+              }}
+            />
+          ) : (
           <svg
             viewBox="0 0 100 100"
             className="w-full h-full overflow-visible"
@@ -1424,6 +1797,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
               );
             })}
           </svg>
+          )}
         </div>
 
         {/* Pure Distraction-Free Feedback (Zero English codes, zero top explanatory badges) */}
@@ -1485,8 +1859,10 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
             <div>
               <h3 className="font-display text-xl font-bold text-[var(--dojo-text-bright)]">
                 {walkOrder === 'cross_key_jump'
-                  ? t('全宮殿跨鍵跳躍完成')
-                  : `${renderKey.toUpperCase()} · ${activeChamber.primaryAnchor}${t('宮 方位記憶完成')}`}
+                  ? t(isSymbolPalace ? '全 20 焦形宮跨鍵跳躍完成' : '全宮殿跨鍵跳躍完成')
+                  : isSymbolPalace
+                    ? `${renderKey.toUpperCase()} ${renderSymbolModel.spec.symbol} · ${t(renderSymbolModel.spec.name)} ${t('巡航完成')}`
+                    : `${renderKey.toUpperCase()} · ${activeChamber.primaryAnchor}${t('宮 方位記憶完成')}`}
               </h3>
               <p className="mt-1 text-xs text-[var(--dojo-text-sub)]">
                 {t(`完成 ${queueSteps.length} 處雲圖定位 · 準確率 ${accuracy}%`)}
@@ -1536,7 +1912,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold bg-[var(--dojo-crimson)] hover:bg-[var(--dojo-crimson-hover)] text-white rounded-xl transition-colors cursor-pointer"
                 >
                   <span>
-                    {t('下一宮殿：')} {nextKey.toUpperCase()}（{nextAnchor}）
+                    {t(isSymbolPalace ? '下一焦形宮：' : '下一宮殿：')} {nextKey.toUpperCase()}（{nextAnchor}）
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -1567,7 +1943,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
       </main>
 
       {/* Whisper-Quiet Auto-Hiding Bottom Controls + 2px Hairline */}
-      <footer className="relative z-30 shrink-0 px-4 sm:px-6 pb-3 pt-1 flex items-center justify-between gap-3 text-[11px] text-[var(--dojo-text-muted)]">
+      <footer className="relative z-30 shrink-0 px-4 sm:px-6 pb-3 pt-1 flex items-center justify-between gap-2 text-[11px] text-[var(--dojo-text-muted)]">
         <div
           className={`flex items-center gap-2 transition-opacity duration-500 ${
             chromeCalm && !chamberPickerOpen
@@ -1599,6 +1975,44 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
         </div>
 
         <div
+          className={`flex items-center gap-2 transition-opacity duration-500 ${
+            chromeCalm && !chamberPickerOpen
+              ? 'opacity-0 hover:opacity-95'
+              : 'opacity-75 hover:opacity-100'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              synth.playClick();
+              setCenterFocus((v) => !v);
+            }}
+            title={t(centerFocus ? '切換為全圖直覽（完整顯示基本焦形與全部字根）' : '切換為焦點居中（當前字根固定於畫面正中）')}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
+              centerFocus
+                ? 'border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
+                : 'border-[var(--dojo-ochre)]/45 bg-[var(--dojo-ochre-wash)] text-[var(--dojo-ochre)] font-medium'
+            }`}
+          >
+            <Crosshair className="w-3 h-3" />
+            <span>{t(centerFocus ? '居中' : '全圖')}</span>
+          </button>
+
+          {walkOrder !== 'cross_key_jump' && (
+            <button
+              type="button"
+              onClick={() => switchChamber(nextKey)}
+              title={`${t('切換下一宮')} · ${nextKey.toUpperCase()} ${nextAnchor}`}
+              className="inline-flex items-center gap-0.5 hover:text-[var(--dojo-ochre)] cursor-pointer whitespace-nowrap"
+            >
+              <span>{t('下一宮')}</span>
+              <span className="font-mono-tabular uppercase opacity-75">{nextKey}</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        <div
           className={`flex items-center gap-2 font-mono-tabular transition-opacity duration-500 ${
             chromeCalm && !chamberPickerOpen
               ? 'opacity-0 hover:opacity-95'
@@ -1621,6 +2035,19 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
           />
         </div>
       </footer>
+
+      {/* 20-Palace Standardized Focal Symbol Atlas Modal (4 Muscle Clusters + PNG Export + A4 Print) */}
+      <SymbolPalaceAtlasModal
+        open={atlasOpen}
+        activeKey={renderKey}
+        scriptMode={scriptMode}
+        isWash={isWash}
+        onClose={() => setAtlasOpen(false)}
+        onSelectKey={(k) => {
+          selectTrainMode('symbol_palace');
+          switchChamber(k);
+        }}
+      />
     </div>
   );
 };
