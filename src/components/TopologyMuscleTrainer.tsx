@@ -9,7 +9,7 @@ import {
   Eye,
   EyeOff,
   Gauge,
-  Keyboard,
+  Layers,
   Maximize2,
   Minimize2,
   PenLine,
@@ -18,6 +18,7 @@ import {
   RotateCcw,
   ScanSearch,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Target,
   Volume2,
@@ -25,6 +26,10 @@ import {
   X,
 } from 'lucide-react';
 import { TopologyCloudPdfModal } from './TopologyCloudPdfModal';
+import { AliceStrikeEvent, BlurredKeyboardBackdrop } from './BlurredKeyboardBackdrop';
+import { TrainingShellMode, UnifiedTrainingNav } from './UnifiedTrainingNav';
+import { LINGMING_SCHEME, ShapeCodeScheme } from '../data/schemes';
+import { SchemeMasteryStore } from '../engine/mastery';
 import { TWENTY_KEY_MORPH_BY_KEY, TWENTY_KEY_MORPHS } from '../data/twentyKeysMorph';
 import {
   buildCustomTextTopologyDeck,
@@ -62,21 +67,17 @@ interface TopologyMuscleTrainerProps {
   initialOrder?: TopologyDrillOrder;
   initialGroupPresetId?: TopologyGroupPresetId;
   initialVisualMode?: TopologyVisualMode;
+  scheme?: ShapeCodeScheme;
+  mastery?: SchemeMasteryStore;
   scriptMode: ScriptMode;
   themeMode: ThemeMode;
   onChangeThemeMode: (next: ThemeMode) => void;
   muted: boolean;
   onToggleMute: () => void;
+  onBackToHome: () => void;
   onBackToTheater: (focusKey: string) => void;
+  onSwitchTrainingMode?: (mode: TrainingShellMode) => void;
 }
-
-const QWERTY_ROWS: string[][] = [
-  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-  ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
-];
-
-const VOWELS = new Set(['a', 'e', 'i', 'o', 'u']);
 
 const VISUAL_MODE_OPTIONS: Array<{
   id: TopologyVisualMode;
@@ -188,12 +189,16 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   initialOrder = 'sequential',
   initialGroupPresetId = 'all_20_sequential',
   initialVisualMode = 'converge_guide',
+  scheme = LINGMING_SCHEME,
+  mastery,
   scriptMode,
   themeMode,
   onChangeThemeMode,
   muted,
   onToggleMute,
+  onBackToHome,
   onBackToTheater,
+  onSwitchTrainingMode,
 }) => {
   const isWash = themeMode === 'wash';
 
@@ -208,6 +213,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   const [keyScope, setKeyScope] = useState<TopologyKeyScope>('full');
   const [showTactileDeck, setShowTactileDeck] = useState<boolean>(true);
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [customModalOpen, setCustomModalOpen] = useState<boolean>(false);
   const [printModalOpen, setPrintModalOpen] = useState<boolean>(false);
   const [customDraft, setCustomDraft] = useState<string>(WRITING_STREAM_PRESETS[0].text);
@@ -243,8 +249,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   const [hintRevealed, setHintRevealed] = useState<boolean>(false);
   const [errorFlash, setErrorFlash] = useState<boolean>(false);
   const [missInfo, setMissInfo] = useState<MissSlotInfo | null>(null);
-  const [wrongStruckKey, setWrongStruckKey] = useState<string | null>(null);
-  const [lastCorrectKey, setLastCorrectKey] = useState<{ key: string; tick: number } | null>(null);
+  const [aliceStrike, setAliceStrike] = useState<AliceStrikeEvent | null>(null);
   const [hitBurst, setHitBurst] = useState<{
     tick: number;
     key: string;
@@ -276,7 +281,6 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   const errorTimerRef = useRef<number | null>(null);
   const sweepTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
-  const keyPulseTimerRef = useRef<number | null>(null);
 
   const activeItem = deck[activeIdx] ?? deck[0] ?? null;
   const activeKey = activeItem?.key ?? focusKey;
@@ -322,11 +326,9 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
     if (errorTimerRef.current) window.clearTimeout(errorTimerRef.current);
     if (sweepTimerRef.current) window.clearTimeout(sweepTimerRef.current);
     if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
-    if (keyPulseTimerRef.current) window.clearTimeout(keyPulseTimerRef.current);
     errorTimerRef.current = null;
     sweepTimerRef.current = null;
     burstTimerRef.current = null;
-    keyPulseTimerRef.current = null;
   }, []);
 
   useEffect(() => {
@@ -342,8 +344,6 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
     setHintRevealed(false);
     setErrorFlash(false);
     setMissInfo(null);
-    setWrongStruckKey(null);
-    setLastCorrectKey(null);
     setStageAnim(null);
     setHitBurst(null);
     setHitsCount(0);
@@ -520,8 +520,6 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
       setHintRevealed(false);
       setErrorFlash(false);
       setMissInfo(null);
-      setWrongStruckKey(null);
-      setLastCorrectKey(null);
       setStageAnim(null);
       setRoundDone(false);
       setReplayNonce((n) => n + 1);
@@ -1128,7 +1126,9 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
 
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (customModalOpen) {
+        if (settingsOpen) {
+          setSettingsOpen(false);
+        } else if (customModalOpen) {
           setCustomModalOpen(false);
         } else if (pickerOpen) {
           setPickerOpen(false);
@@ -1136,15 +1136,14 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
           setTypedCode('');
           setMissInfo(null);
           setErrorFlash(false);
-          setWrongStruckKey(null);
           setStageAnim(null);
         } else {
-          onBackToTheater(activeKey);
+          onBackToHome();
         }
         return;
       }
 
-      if (pickerOpen || customModalOpen) return;
+      if (pickerOpen || customModalOpen || settingsOpen) return;
 
       if (e.key === 'Tab') {
         e.preventDefault();
@@ -1161,7 +1160,6 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
         e.preventDefault();
         setMissInfo(null);
         setErrorFlash(false);
-        setWrongStruckKey(null);
         if (typedCode.length > 0 && activeItem) {
           const next = typedCode.slice(0, -1);
           setTypedCode(next);
@@ -1328,12 +1326,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
         setHitsCount((h) => h + 1);
         setErrorFlash(false);
         setMissInfo(null);
-        setWrongStruckKey(null);
-        setLastCorrectKey({ key: ch, tick: Date.now() });
-        if (keyPulseTimerRef.current) window.clearTimeout(keyPulseTimerRef.current);
-        keyPulseTimerRef.current = window.setTimeout(() => {
-          setLastCorrectKey(null);
-        }, 280);
+        setAliceStrike({ key: ch, correct: true, tick: Date.now() });
         synth.playKeyHit(nextCombo, isComplete);
 
         if (isComplete) {
@@ -1470,7 +1463,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
         setCombo(0);
         setMissesCount((m) => m + 1);
         setErrorFlash(true);
-        setWrongStruckKey(ch);
+        setAliceStrike({ key: ch, correct: false, tick: Date.now() });
         setMissInfo({
           slotIndex: slotIdx,
           slotLabel: failedLabel,
@@ -1491,7 +1484,6 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
         if (errorTimerRef.current) window.clearTimeout(errorTimerRef.current);
         errorTimerRef.current = window.setTimeout(() => {
           setErrorFlash(false);
-          setWrongStruckKey(null);
         }, 480);
       }
     };
@@ -1514,12 +1506,13 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
     livePaceMs,
     missInfo,
     morphDirection,
-    onBackToTheater,
+    onBackToHome,
     paceLockedSlow,
     pickerOpen,
     printModalOpen,
     roundDone,
     selectOrderMode,
+    settingsOpen,
     stageAnim,
     targetCode,
     triggerStyle,
@@ -1590,259 +1583,314 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
             : 'radial-gradient(circle at 50% 46%, #111622 0%, #0A0E16 62%, #070A10 100%)',
         }}
       >
-        {/* Auto-Hiding Distraction-Free Header */}
-        <header
-          className={`relative z-30 shrink-0 h-14 px-3 sm:px-5 flex items-center justify-between gap-2 transition-opacity duration-500 ${
-            chromeCalm && !pickerOpen && !customModalOpen && !printModalOpen
-              ? 'opacity-0 hover:opacity-95 focus-within:opacity-95'
-              : 'opacity-95'
-          }`}
-        >
-        {/* Left: Back to Theater & Scope Picker + Custom Radical Input */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              onBackToTheater(activeKey);
+        {/* Unified Single-Row Top Bar (Identical height & calm rhythm across all 4 core training views) */}
+        <header className="relative z-30 shrink-0 h-12 px-4 sm:px-6 border-b border-[var(--dojo-border)] bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 backdrop-blur-md flex items-center justify-between gap-2.5">
+          <UnifiedTrainingNav
+            activeMode="topology_muscle"
+            onBackToHome={onBackToHome}
+            onSelectMode={(nextMode) => {
+              if (onSwitchTrainingMode) onSwitchTrainingMode(nextMode);
+              else if (nextMode !== 'topology_muscle') onBackToHome();
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>剧场</span>
-          </button>
+          />
 
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setPickerOpen((v) => !v);
-            }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs"
-          >
-            <Target className="w-3.5 h-3.5 text-[var(--dojo-crimson-text)] shrink-0" />
-            <span className="font-display max-w-[130px] truncate">{currentPresetLabel}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[var(--dojo-text-muted)] shrink-0" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setCustomNotice(null);
-              setCustomModalOpen(true);
-            }}
-            title="输入任意字根串或中文写作句段，按你的速度对照收敛与扩张"
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs ${
-              drillOrder === 'custom_stream'
-                ? 'border-[var(--dojo-pine)] bg-[var(--dojo-pine-wash)] text-[var(--dojo-pine-text)]'
-                : 'border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)]'
-            }`}
-          >
-            <PenLine className="w-3.5 h-3.5 text-[var(--dojo-crimson)] shrink-0" />
-            <span>自输字根</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setPrintModalOpen(true);
-            }}
-            title="按 A–Z 字母序预览与打印全部 249 字根核心大字谱（灰度突出核心，适合纸上细看）"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs"
-          >
-            <Printer className="w-3.5 h-3.5 text-[var(--dojo-crimson)] shrink-0" />
-            <span>大字打印谱</span>
-          </button>
-        </div>
-
-        {/* Center: Primary A/B Cognition Direction Toggle (收敛 vs 扩张) + Visual Mode + Order */}
-        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto">
-          {/* Core Experiment Switch: 字根→共形 (Converge) vs 共形→字根 (Expand) */}
-          <div
-            role="group"
-            aria-label="切换思维方向：收敛或扩张"
-            className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/90 border border-[var(--dojo-crimson)]/35 backdrop-blur-xs shrink-0"
-          >
+          {/* Center: Compact Scope Picker + Converge/Expand Direction */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              title="收敛：字根 → 拓扑共形（先见全形，随速度向焦形敛锋 · 快捷键 7）"
               onClick={() => {
                 synth.playClick();
-                setMorphDirection('converge');
-                setStageAnim(null);
-                setReplayNonce((n) => n + 1);
+                setSettingsOpen(false);
+                setPickerOpen((v) => !v);
               }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                morphDirection === 'converge'
-                  ? 'bg-[var(--dojo-crimson)] text-white shadow-xs'
-                  : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
-              }`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Minimize2 className="w-3.5 h-3.5 shrink-0" />
-              <span>收敛 · 字根→共形</span>
+              <Target className="w-3.5 h-3.5 text-[var(--dojo-crimson-text)] shrink-0" />
+              <span className="font-display max-w-[112px] sm:max-w-[136px] truncate">
+                {currentPresetLabel}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--dojo-text-muted)] shrink-0" />
             </button>
-            <button
-              type="button"
-              title="扩张：拓扑共形 → 字根（先定焦形，随速度向外生发全字根 · 快捷键 8）"
-              onClick={() => {
-                synth.playClick();
-                setMorphDirection('expand');
-                setStageAnim(null);
-                setReplayNonce((n) => n + 1);
-              }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                morphDirection === 'expand'
-                  ? 'bg-[var(--dojo-pine)] text-white shadow-xs'
-                  : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
-              }`}
-            >
-              <Maximize2 className="w-3.5 h-3.5 shrink-0" />
-              <span>扩张 · 共形→字根</span>
-            </button>
-          </div>
 
-          <div
-            role="group"
-            aria-label="切换肌肉记忆视觉模式"
-            className="hidden lg:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] backdrop-blur-xs shrink-0"
-          >
-            {VISUAL_MODE_OPTIONS.map((opt) => (
+            <div
+              role="group"
+              aria-label="切换思维方向：收敛或扩张"
+              className="hidden md:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)] shrink-0"
+            >
               <button
-                key={opt.id}
                 type="button"
-                title={opt.tip}
+                title="收敛：字根 → 拓扑共形（快捷键 7）"
                 onClick={() => {
                   synth.playClick();
-                  setVisualMode(opt.id);
-                  setHintRevealed(false);
+                  setMorphDirection('converge');
                   setStageAnim(null);
                   setReplayNonce((n) => n + 1);
                 }}
-                className={`inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  visualMode === opt.id
-                    ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] shadow-xs font-semibold'
+                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  morphDirection === 'converge'
+                    ? 'bg-[var(--dojo-crimson)] text-white shadow-xs'
                     : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
                 }`}
               >
-                {opt.id === 'hanzi_xray' && <ScanSearch className="w-3.5 h-3.5 shrink-0" />}
-                <span>{opt.label}</span>
+                <Minimize2 className="w-3 h-3 shrink-0" />
+                <span>收敛</span>
               </button>
-            ))}
-          </div>
-
-          <div
-            role="group"
-            aria-label="切换训练范围与出题顺序"
-            className="hidden xl:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] backdrop-blur-xs shrink-0"
-          >
-            {ORDER_OPTIONS.map((opt) => (
               <button
-                key={opt.id}
                 type="button"
-                title={opt.tip}
-                onClick={() => selectOrderMode(opt.id)}
-                className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  drillOrder === opt.id && !weakDrillLabel
-                    ? opt.id === 'cross_key_jump'
-                      ? 'bg-[var(--dojo-crimson-wash)] text-[var(--dojo-crimson-text)] shadow-xs font-semibold'
-                      : 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] shadow-xs font-semibold'
+                title="扩张：拓扑共形 → 字根（快捷键 8）"
+                onClick={() => {
+                  synth.playClick();
+                  setMorphDirection('expand');
+                  setStageAnim(null);
+                  setReplayNonce((n) => n + 1);
+                }}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  morphDirection === 'expand'
+                    ? 'bg-[var(--dojo-pine)] text-white shadow-xs'
                     : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
                 }`}
               >
-                {opt.label}
+                <Maximize2 className="w-3 h-3 shrink-0" />
+                <span>扩张</span>
               </button>
-            ))}
+            </div>
           </div>
-        </div>
 
-        {/* Right: Trigger Timing, Key Scope, Tactile Deck, Theme & Sound */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setTriggerStyle((prev) => (prev === 'key_strike' ? 'pace_flow' : 'key_strike'));
-              setStageAnim(null);
-              setReplayNonce((n) => n + 1);
-            }}
-            title={
-              triggerStyle === 'key_strike'
-                ? '当前：击键触发（主键点亮红共形，声韵正确红扩散全字根 · 快捷键 9）'
-                : '当前：出现随速自演（字根出现即按你的实时速度自动演进 · 快捷键 9）'
-            }
-            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs"
-          >
-            <Gauge className="w-3.5 h-3.5 text-[var(--dojo-crimson)] shrink-0" />
-            <span>{triggerStyle === 'key_strike' ? '击键触发' : '随速自演'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setKeyScope((prev) => (prev === 'full' ? 'da' : 'full'));
-              setTypedCode('');
-              setMissInfo(null);
-              setErrorFlash(false);
-              setWrongStruckKey(null);
-              setStageAnim(null);
-            }}
-            title="切换完整灵明码校验（主键显红共形，声码韵码正确红色扩散全字根）或单键大码（1 键）"
-            className={`hidden sm:inline-flex items-center px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs ${
-              keyScope === 'full'
-                ? 'bg-[var(--dojo-crimson-wash)] border-[var(--dojo-crimson)]/45 text-[var(--dojo-crimson-text)]'
-                : 'bg-[var(--dojo-surface)]/85 border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
-            }`}
-          >
-            {keyScope === 'full' ? '全码 · 声韵' : '单键大码'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setShowTactileDeck((v) => !v);
-            }}
-            title="开关底部指法反射键位带"
-            className={`hidden 2xl:inline-flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs ${
-              showTactileDeck
-                ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/40 text-[var(--dojo-pine-text)]'
-                : 'bg-[var(--dojo-surface)]/85 border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
-            }`}
-          >
-            <Keyboard className="w-3.5 h-3.5" />
-            <span>指法带</span>
-          </button>
-
-          <div className="hidden 2xl:inline-flex items-center gap-0.5 p-0.5 bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] rounded-lg backdrop-blur-xs">
-            {THEME_OPTIONS.map((opt) => (
+          {/* Right: Settings Popover + Theme + Mute */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="relative">
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => onChangeThemeMode(opt.id)}
-                className={`px-1.5 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                  themeMode === opt.id
-                    ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)]'
-                    : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                onClick={() => {
+                  synth.playClick();
+                  setPickerOpen(false);
+                  setSettingsOpen((v) => !v);
+                }}
+                aria-expanded={settingsOpen}
+                title="焦点肌肉训练设置"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                  settingsOpen
+                    ? 'bg-[var(--dojo-surface-2)] border-[var(--dojo-border-strong)] text-[var(--dojo-text-bright)]'
+                    : 'bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
                 }`}
               >
-                {opt.short}
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">设置</span>
               </button>
-            ))}
-          </div>
 
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={muted ? '开启音效' : '静音'}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] text-[var(--dojo-text-sub)] cursor-pointer backdrop-blur-xs shrink-0"
-          >
-            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-      </header>
+              {settingsOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setSettingsOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-80 z-50 rounded-xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface)] shadow-2xl p-3.5 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[var(--dojo-text-bright)]">
+                        焦点肌肉设置
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSettingsOpen(false)}
+                        aria-label="关闭设置"
+                        className="p-1 rounded text-[var(--dojo-text-muted)] hover:text-[var(--dojo-text-bright)] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Visual Mode */}
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] text-[var(--dojo-text-muted)]">视觉模式</span>
+                      <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
+                        {VISUAL_MODE_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            title={opt.tip}
+                            onClick={() => {
+                              synth.playClick();
+                              setVisualMode(opt.id);
+                              setHintRevealed(false);
+                              setStageAnim(null);
+                              setReplayNonce((n) => n + 1);
+                            }}
+                            className={`inline-flex items-center justify-center gap-1 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                              visualMode === opt.id
+                                ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                                : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                            }`}
+                          >
+                            {opt.id === 'hanzi_xray' && <ScanSearch className="w-3 h-3 shrink-0" />}
+                            <span>{opt.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Drill Order */}
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] text-[var(--dojo-text-muted)]">出题顺序</span>
+                      <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
+                        {ORDER_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            title={opt.tip}
+                            onClick={() => selectOrderMode(opt.id)}
+                            className={`py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                              drillOrder === opt.id && !weakDrillLabel
+                                ? opt.id === 'cross_key_jump'
+                                  ? 'bg-[var(--dojo-crimson-wash)] text-[var(--dojo-crimson-text)] font-semibold'
+                                  : 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] font-semibold'
+                                : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Toggles */}
+                    <div className="flex flex-col gap-2 pt-2 border-t border-[var(--dojo-border)]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                          <Gauge className="w-3.5 h-3.5 text-[var(--dojo-crimson)]" />
+                          <span>演进触发方式</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setTriggerStyle((prev) =>
+                              prev === 'key_strike' ? 'pace_flow' : 'key_strike'
+                            );
+                            setStageAnim(null);
+                            setReplayNonce((n) => n + 1);
+                          }}
+                          className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] cursor-pointer"
+                        >
+                          {triggerStyle === 'key_strike' ? '击键触发' : '随速自演'}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[var(--dojo-text-sub)]">编码校验深度</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setKeyScope((prev) => (prev === 'full' ? 'da' : 'full'));
+                            setTypedCode('');
+                            setMissInfo(null);
+                            setErrorFlash(false);
+                            setStageAnim(null);
+                          }}
+                          className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                            keyScope === 'full'
+                              ? 'bg-[var(--dojo-crimson-wash)] border-[var(--dojo-crimson)]/45 text-[var(--dojo-crimson-text)]'
+                              : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                          }`}
+                        >
+                          {keyScope === 'full' ? '全码 · 声韵' : '单键大码'}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                          <Layers className="w-3.5 h-3.5 text-[var(--dojo-pine)]" />
+                          <span>两侧 Alice 键盘景深</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setShowTactileDeck((v) => !v);
+                          }}
+                          className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                            showTactileDeck
+                              ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
+                              : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                          }`}
+                        >
+                          {showTactileDeck ? '已开启' : '已隐藏'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Tools & Reference Actions */}
+                    <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-[var(--dojo-border)]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setSettingsOpen(false);
+                          setCustomNotice(null);
+                          setCustomModalOpen(true);
+                        }}
+                        className="inline-flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] cursor-pointer"
+                      >
+                        <PenLine className="w-3 h-3 text-[var(--dojo-crimson)]" />
+                        <span>自输字根</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setSettingsOpen(false);
+                          setPrintModalOpen(true);
+                        }}
+                        className="inline-flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] cursor-pointer"
+                      >
+                        <Printer className="w-3 h-3 text-[var(--dojo-crimson)]" />
+                        <span>打印谱</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setSettingsOpen(false);
+                          onBackToTheater(activeKey);
+                        }}
+                        className="inline-flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] cursor-pointer"
+                      >
+                        <Sparkles className="w-3 h-3 text-[var(--dojo-ochre)]" />
+                        <span>演变剧场</span>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="hidden sm:inline-flex items-center gap-0.5 p-0.5 bg-[var(--dojo-surface)] border border-[var(--dojo-border)] rounded-lg">
+              {THEME_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChangeThemeMode(opt.id)}
+                  className={`px-2 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                    themeMode === opt.id
+                      ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)]'
+                      : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                  }`}
+                >
+                  {opt.short}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleMute}
+              aria-label={muted ? '开启音效' : '静音'}
+              className="w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] text-[var(--dojo-text-sub)] cursor-pointer shrink-0"
+            >
+              {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </header>
 
       {/* Custom Radical / Writing Sentence Input Modal */}
       {customModalOpen && (
@@ -2084,10 +2132,29 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
         </div>
       )}
 
-      {/* MAIN FULL-VIEWPORT ZEN STAGE */}
+      {/* MAIN FULL-VIEWPORT ZEN STAGE WITH ALICE ERGONOMIC SPLIT KEYBOARD */}
       <main className="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center px-4 overflow-hidden">
+        {/* Layer 0: Alice Split Ergonomic Depth Keyboard flanking the centered topological canvas */}
+        {showTactileDeck && !roundDone && activeItem && (
+          <div className="hidden lg:block absolute inset-0 z-0 pointer-events-none">
+            <BlurredKeyboardBackdrop
+              scheme={scheme}
+              mastery={mastery}
+              strikeEvent={aliceStrike}
+              hintKey={
+                hintRevealed || Boolean(missInfo)
+                  ? targetCode[typedCode.length] ?? activeItem.key
+                  : null
+              }
+              compact
+              centerSanctuaryWidth="clamp(365px, 34vw, 445px)"
+              hideLegend
+            />
+          </div>
+        )}
+
         {!roundDone && activeItem ? (
-          <div className="relative flex flex-col items-center justify-center w-full max-w-2xl">
+          <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl">
             {/* Writing-Flow Look-Ahead Ribbon (simulates continuous writing working memory!) */}
             <div
               aria-label="写作字根流预览"
@@ -2194,22 +2261,18 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
 
             {/* Dominant Focal Anchor: Centered Xuan-Paper Bidirectional Canvas OR X-Ray Hanzi Stage */}
             <div
-              className={`relative rounded-2xl overflow-hidden border transition-all duration-150 shadow-md ${
+              className={`relative rounded-2xl overflow-hidden border transition-all duration-150 ${
                 errorFlash
                   ? 'border-amber-600 ring-2 ring-amber-500/35 -translate-x-1 scale-[0.985]'
                   : stageAnim
                     ? stageAnim.isCompleteSweep
                       ? 'border-[var(--dojo-crimson)] ring-2 ring-[var(--dojo-crimson)]/25 scale-[1.012]'
-                      : 'border-[var(--dojo-crimson)]/65 scale-[1.004]'
-                    : 'border-[var(--dojo-border-strong)]'
+                      : 'border-[var(--dojo-crimson)]/60 scale-[1.004]'
+                    : 'border-[var(--dojo-border)]/50'
               }`}
               style={{
-                width: showTactileDeck
-                  ? 'min(72vw, 46vh, 385px)'
-                  : 'min(78vw, 56vh, 435px)',
-                height: showTactileDeck
-                  ? 'min(72vw, 46vh, 385px)'
-                  : 'min(78vw, 56vh, 435px)',
+                width: 'min(74vw, 50vh, 385px)',
+                height: 'min(74vw, 50vh, 385px)',
                 background: isWash ? '#FCFBF6' : '#101521',
               }}
             >
@@ -2452,78 +2515,6 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
               );
             })()}
 
-            {/* Optional Whisper-Quiet Tactile Finger-Displacement Deck (instant red hit / amber miss / pulsing target) */}
-            {showTactileDeck && (
-              <div
-                aria-label="指法反射键位带"
-                className="mt-2.5 w-full max-w-[520px] flex flex-col gap-1 opacity-90"
-              >
-                {QWERTY_ROWS.map((row, rowIdx) => (
-                  <div
-                    key={rowIdx}
-                    className="flex justify-center gap-1"
-                    style={{
-                      paddingLeft: rowIdx === 1 ? '1rem' : rowIdx === 2 ? '2.1rem' : '0',
-                    }}
-                  >
-                    {row.map((k) => {
-                      const isVowel = VOWELS.has(k);
-                      const expectedKey = targetCode[typedCode.length] ?? activeItem.key;
-                      const isStepHitKey = lastCorrectKey?.key === k;
-                      const isCompleteHitKey = !lastCorrectKey && hitBurst?.key === k;
-                      const isHitKey = isStepHitKey || isCompleteHitKey;
-                      const isHitHome =
-                        !isHitKey &&
-                        typedCode.length === 0 &&
-                        hitBurst?.homeKey === k &&
-                        hitBurst.key !== k;
-                      const isWrongKey = wrongStruckKey === k;
-                      const isExpectedHint =
-                        (hintRevealed || Boolean(missInfo)) && expectedKey === k;
-                      const isHintHome =
-                        (hintRevealed || Boolean(missInfo)) &&
-                        typedCode.length === 0 &&
-                        activeItem.spec.homeKey.toLowerCase() === k &&
-                        activeItem.key !== k;
-
-                      let cls =
-                        'border-[var(--dojo-border)]/75 bg-[var(--dojo-surface)]/65 text-[var(--dojo-text-muted)]';
-                      if (isVowel) {
-                        cls =
-                          keyScope === 'full'
-                            ? 'border-[var(--dojo-ochre)]/35 bg-[var(--dojo-surface)]/45 text-[var(--dojo-text-sub)]'
-                            : 'border-dashed border-[var(--dojo-border)]/45 bg-transparent text-[var(--dojo-text-muted)]/45';
-                      }
-                      if (isHitKey) {
-                        cls =
-                          'border-[var(--dojo-crimson)] bg-[var(--dojo-crimson)] text-white font-bold scale-105 shadow-xs';
-                      } else if (isHitHome) {
-                        cls =
-                          'border-[var(--dojo-crimson)]/55 bg-[var(--dojo-crimson-wash)] text-[var(--dojo-crimson-text)] font-semibold';
-                      } else if (isWrongKey) {
-                        cls =
-                          'border-amber-600 bg-amber-500/25 text-amber-800 dark:text-amber-300 font-bold scale-95';
-                      } else if (isExpectedHint) {
-                        cls =
-                          'border-2 border-[var(--dojo-crimson)] bg-[var(--dojo-crimson-wash)] text-[var(--dojo-crimson-text)] font-bold scale-105';
-                      } else if (isHintHome) {
-                        cls =
-                          'border-[var(--dojo-crimson)]/45 bg-[var(--dojo-crimson-wash)]/60 text-[var(--dojo-crimson-text)] font-semibold';
-                      }
-
-                      return (
-                        <div
-                          key={k}
-                          className={`w-9 h-7 sm:w-10 sm:h-7 rounded-md border flex items-center justify-center font-mono-tabular text-[11px] uppercase transition-all duration-100 ${cls}`}
-                        >
-                          {k}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         ) : (
           /* Calm Round Completion & A/B Writing Cognition Summary Card */

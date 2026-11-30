@@ -617,6 +617,7 @@ const CHAR_MAP: Record<string, string> = {
   撲: '扑',
   曉: '晓',
   貴: '贵',
+  參: '参',
 };
 
 const MNEMONIC_PROSE_TOKENS: Array<[string, string]> = [

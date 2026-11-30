@@ -5,10 +5,26 @@ import { ActiveTargetSnapshot } from '../engine/GameCanvas';
 import { SchemeMasteryStore } from '../engine/mastery';
 import { useThemeMode } from '../data/theme';
 
+export interface AliceStrikeEvent {
+  key: string;
+  correct: boolean;
+  tick: number;
+}
+
 interface BlurredKeyboardBackdropProps {
   scheme: ShapeCodeScheme;
-  target: ActiveTargetSnapshot | null;
-  mastery: SchemeMasteryStore;
+  target?: ActiveTargetSnapshot | null;
+  mastery?: SchemeMasteryStore;
+  /** Optional direct strike event when used outside GameCanvas (e.g., TopologyMuscleTrainer, DecompositionLab) */
+  strikeEvent?: AliceStrikeEvent | null;
+  /** Optional expected-key Tab/error hint when used outside GameCanvas */
+  hintKey?: string | null;
+  /** Slightly slimmer wing keycaps for wider central canvases (e.g., TopologyMuscleTrainer) */
+  compact?: boolean;
+  /** Override central open sanctuary width so wings cleanly flank the centered stage */
+  centerSanctuaryWidth?: string;
+  /** Hide the bottom legend bar when parent stage already renders its own footer */
+  hideLegend?: boolean;
 }
 
 // Alice-style ergonomic split keyboard halves — opens a clean central sanctuary for the target glyph & Stroke Cloud!
@@ -40,8 +56,13 @@ interface StrikeFlash {
  */
 export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = ({
   scheme,
-  target,
+  target = null,
   mastery,
+  strikeEvent = null,
+  hintKey = null,
+  compact = false,
+  centerSanctuaryWidth,
+  hideLegend = false,
 }) => {
   const t = useUiText();
   const themeMode = useThemeMode();
@@ -70,24 +91,32 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
     };
   }, []);
 
+  const effectiveStrikeKey = strikeEvent?.key ?? target?.lastStrikeKey ?? '';
+  const effectiveStrikeCorrect = strikeEvent
+    ? strikeEvent.correct
+    : Boolean(target?.lastStrikeCorrect);
+  const effectiveStrikeTick = strikeEvent?.tick ?? target?.lastStrikeTick ?? 0;
+
   useEffect(() => {
-    if (!target?.lastStrikeKey || !target.lastStrikeTick) return;
+    if (!effectiveStrikeKey || !effectiveStrikeTick) return;
     setStrikeFlash({
-      key: target.lastStrikeKey,
-      correct: target.lastStrikeCorrect,
-      tick: target.lastStrikeTick,
+      key: effectiveStrikeKey.toLowerCase(),
+      correct: effectiveStrikeCorrect,
+      tick: effectiveStrikeTick,
     });
-    const duration = target.lastStrikeCorrect ? 360 : 460;
+    const duration = effectiveStrikeCorrect ? 360 : 460;
     const id = window.setTimeout(() => {
       setStrikeFlash((prev) =>
-        prev && prev.tick === target.lastStrikeTick ? null : prev
+        prev && prev.tick === effectiveStrikeTick ? null : prev
       );
     }, duration);
     return () => window.clearTimeout(id);
-  }, [target?.lastStrikeKey, target?.lastStrikeCorrect, target?.lastStrikeTick]);
+  }, [effectiveStrikeKey, effectiveStrikeCorrect, effectiveStrikeTick]);
 
   const scaffoldLevel = target?.scaffoldLevel ?? 0;
-  const tabHintKey = target?.tabHintActive ? target.nextKey : '';
+  const tabHintKey =
+    (hintKey ? hintKey.toLowerCase() : '') ||
+    (target?.tabHintActive ? target.nextKey : '');
 
   // Calm recessed depth blur for idle keys (no spoilers ahead of time!)
   const baseBlurPx =
@@ -110,7 +139,7 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
     const isTabHint = !isDisabled && tabHintKey === k;
     const isHome = k === 'f' || k === 'j';
 
-    const stat = mastery.keys[k];
+    const stat = mastery?.keys?.[k];
     const masteryPct =
       stat && stat.attempts > 0
         ? Math.max(
@@ -237,8 +266,8 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
         data-alice-key={k}
         className="relative flex flex-col justify-between items-center rounded-xl border px-1.5 py-1.5"
         style={{
-          width: 'clamp(46px, 5.2vw, 72px)',
-          height: 'clamp(52px, 9.2vh, 78px)',
+          width: compact ? 'clamp(40px, 4.3vw, 60px)' : 'clamp(46px, 5.2vw, 72px)',
+          height: compact ? 'clamp(46px, 7.6vh, 66px)' : 'clamp(52px, 9.2vh, 78px)',
           filter: keyFilter,
           opacity: keyOpacity,
           backgroundColor: bgStyle,
@@ -436,7 +465,11 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
         {/* CENTRAL OPEN SANCTUARY — completely clear of keycaps so target glyph & Stroke Cloud have zero overlap! */}
         <div
           className="shrink-0"
-          style={{ width: 'clamp(210px, 26vw, 370px)' }}
+          style={{
+            width:
+              centerSanctuaryWidth ??
+              (compact ? 'clamp(340px, 34vw, 440px)' : 'clamp(210px, 26vw, 370px)'),
+          }}
         />
 
         {/* RIGHT WING (Y-P / H-L / N-M) symmetrically angled inward */}
@@ -459,6 +492,7 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
       </div>
 
       {/* Subtle bottom status line showing reactive hit legend (pure monochrome ink in wash mode) */}
+      {!hideLegend && (
       <div className="absolute bottom-3.5 inset-x-0 flex items-center justify-center px-6">
         <div
           className={`flex items-center gap-2.5 text-xs ${
@@ -518,6 +552,7 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
           )}
         </div>
       </div>
+      )}
     </div>
   );
 };

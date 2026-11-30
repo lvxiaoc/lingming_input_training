@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   AudioLines,
   Check,
@@ -13,6 +12,7 @@ import {
   Route,
   ScanSearch,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Target,
   Volume2,
@@ -48,6 +48,7 @@ import {
   resolveCloudStepFocal,
   TopologyFocalSvgOverlay,
 } from './TopologyFocalSvgOverlay';
+import { TrainingShellMode, UnifiedTrainingNav } from './UnifiedTrainingNav';
 
 interface PalaceCloudTrainerProps {
   initialKey?: string;
@@ -62,6 +63,8 @@ interface PalaceCloudTrainerProps {
   speechEnabled: boolean;
   onToggleSpeech: () => void;
   onBack: () => void;
+  onBackToHome?: () => void;
+  onSwitchTrainingMode?: (mode: TrainingShellMode) => void;
 }
 
 type KeyScope = 'full' | 'da';
@@ -96,6 +99,8 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
   speechEnabled,
   onToggleSpeech,
   onBack,
+  onBackToHome,
+  onSwitchTrainingMode,
 }) => {
   const t = useUiText();
   const uiScript = useUiScript();
@@ -112,6 +117,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
   const [showStrokeFlow, setShowStrokeFlow] = useState<boolean>(false);
   const [includeMonument, setIncludeMonument] = useState<boolean>(false);
   const [chamberPickerOpen, setChamberPickerOpen] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [chromeCalm, setChromeCalm] = useState<boolean>(false);
   const [overrides, setOverrides] = useState<PalaceOverridesMap>(() => loadPalaceOverrides());
 
@@ -385,7 +391,9 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
 
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (chamberPickerOpen) {
+        if (settingsOpen) {
+          setSettingsOpen(false);
+        } else if (chamberPickerOpen) {
           setChamberPickerOpen(false);
         } else if (typedCode.length > 0) {
           setTypedCode('');
@@ -395,7 +403,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
         return;
       }
 
-      if (chamberPickerOpen) return;
+      if (chamberPickerOpen || settingsOpen) return;
 
       if (e.key === 'Backspace') {
         e.preventDefault();
@@ -556,6 +564,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
     renderKey,
     roundDone,
     selectWalkOrder,
+    settingsOpen,
     switchChamber,
     targetCode,
     trainMode,
@@ -607,35 +616,27 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
           : 'radial-gradient(circle at 50% 48%, #0E1520 0%, #090D14 62%, #070A10 100%)',
       }}
     >
-      {/* Auto-Hiding Distraction-Free Header */}
-      <header
-        className={`relative z-30 shrink-0 h-13 px-3 sm:px-6 flex items-center justify-between gap-2 transition-opacity duration-500 ${
-          chromeCalm && !chamberPickerOpen
-            ? 'opacity-0 hover:opacity-95 focus-within:opacity-95'
-            : 'opacity-90'
-        }`}
-      >
-        {/* Left: Return & Chamber Selector */}
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              onBack();
-            }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)]/80 hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{t('返回')}</span>
-          </button>
+      {/* Unified Single-Row Top Bar — Identical height & calm rhythm across all 4 core training modes */}
+      <header className="relative z-30 shrink-0 h-12 px-4 sm:px-6 border-b border-[var(--dojo-border)] bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 backdrop-blur-md flex items-center justify-between gap-2.5">
+        <UnifiedTrainingNav
+          activeMode="palace_walk"
+          onBackToHome={onBackToHome ?? onBack}
+          onSelectMode={(nextMode) => {
+            if (onSwitchTrainingMode) onSwitchTrainingMode(nextMode);
+            else if (nextMode !== 'palace_walk') (onBackToHome ?? onBack)();
+          }}
+        />
 
+        {/* Center: Compact Palace Picker + Cloud Mode Switch */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => {
               synth.playClick();
+              setSettingsOpen(false);
               setChamberPickerOpen((v) => !v);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)]/80 hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {walkOrder === 'cross_key_jump' ? (
               <>
@@ -658,14 +659,11 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
             )}
             <ChevronDown className="w-3.5 h-3.5 text-[var(--dojo-text-muted)]" />
           </button>
-        </div>
 
-        {/* Center: Visual Cloud Mode + Progression Order Segmented Controls */}
-        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto">
           <div
             role="group"
             aria-label={t('切換記憶宮殿雲圖模式')}
-            className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/80 border border-[var(--dojo-border)] backdrop-blur-xs shrink-0"
+            className="hidden md:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)] shrink-0"
           >
             <button
               type="button"
@@ -673,7 +671,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
                 synth.playClick();
                 setTrainMode('template');
               }}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 trainMode === 'template'
                   ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] shadow-xs'
                   : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
@@ -687,150 +685,218 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
                 synth.playClick();
                 setTrainMode('variant_cloud');
               }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 trainMode === 'variant_cloud'
                   ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-pine-text)] shadow-xs'
                   : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
               }`}
             >
               <ScanSearch className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('萬象變根漢字')}</span>
+              <span>{t('萬象變根')}</span>
             </button>
           </div>
-
-          <div
-            role="group"
-            aria-label={t('切換出題順序與跨鍵跳躍難度')}
-            className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/80 border border-[var(--dojo-border)] backdrop-blur-xs shrink-0"
-          >
-            {ORDER_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                title={t(opt.tip)}
-                onClick={() => selectWalkOrder(opt.id)}
-                className={`px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                  walkOrder === opt.id
-                    ? opt.id === 'cross_key_jump'
-                      ? 'bg-[var(--dojo-crimson-wash)] text-[var(--dojo-crimson-text)] shadow-xs'
-                      : 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] shadow-xs'
-                    : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
-                }`}
-              >
-                {t(opt.label)}
-              </button>
-            ))}
-          </div>
-
-          {(trainMode === 'variant_cloud' || walkOrder !== 'sequential') && (
-            <button
-              type="button"
-              onClick={() => handleReshuffleOrReroll(true)}
-              title={t('重新洗牌與隨機抽換漢字（快捷鍵 0）')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[var(--dojo-pine-wash)] hover:bg-[var(--dojo-pine)]/25 border border-[var(--dojo-pine)]/40 text-[var(--dojo-pine-text)] transition-colors whitespace-nowrap cursor-pointer backdrop-blur-xs shrink-0"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
-                {t(walkOrder === 'sequential' ? '換漢字' : '重洗')}
-              </span>
-            </button>
-          )}
         </div>
 
-        {/* Right: Quiet Focus, Code & Appearance Toggles */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setShowTopoFocus((v) => !v);
-            }}
-            title={t('開關顯示收斂後的拓撲共性焦點（小叉叉、小框框、小直角等，快捷鍵 6）')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs ${
-              showTopoFocus
-                ? 'bg-[var(--dojo-crimson-wash)] border-[var(--dojo-crimson)]/50 text-[var(--dojo-crimson-text)]'
-                : 'bg-[var(--dojo-surface)]/80 hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
-            }`}
-          >
-            <Target className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('拓撲焦點')}</span>
-          </button>
+        {/* Right: Settings Popover + Theme + Speech + Mute */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                synth.playClick();
+                setChamberPickerOpen(false);
+                setSettingsOpen((v) => !v);
+              }}
+              aria-expanded={settingsOpen}
+              title={t('宮殿巡航設定')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                settingsOpen
+                  ? 'bg-[var(--dojo-surface-2)] border-[var(--dojo-border-strong)] text-[var(--dojo-text-bright)]'
+                  : 'bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{t('設定')}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setCenterFocus((v) => !v);
-            }}
-            title={t(centerFocus ? '已開啟雲圖移動、目標居中與呼吸節奏（點擊切換固定雲圖）' : '已固定雲圖（點擊開啟雲圖跟隨居中與呼吸節奏）')}
-            className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer backdrop-blur-xs ${
-              centerFocus
-                ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/40 text-[var(--dojo-pine-text)]'
-                : 'bg-[var(--dojo-surface)]/80 border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
-            }`}
-          >
-            <Crosshair className="w-3.5 h-3.5" />
-            <span>{t(centerFocus ? '居中呼吸' : '固定雲圖')}</span>
-          </button>
+            {settingsOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setSettingsOpen(false)}
+                />
+                <div className="absolute right-0 mt-2 w-80 z-50 rounded-xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface)] shadow-2xl p-3.5 flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[var(--dojo-text-bright)]">
+                      {t('宮殿巡航設定')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSettingsOpen(false)}
+                      aria-label={t('關閉設定')}
+                      className="p-1 rounded text-[var(--dojo-text-muted)] hover:text-[var(--dojo-text-bright)] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setKeyScope((prev) => (prev === 'full' ? 'da' : 'full'));
-              setTypedCode('');
-            }}
-            title={t('切換全碼（2–3 鍵）或單鍵大碼掃描')}
-            className="hidden sm:inline-flex items-center px-2.5 py-1.5 text-[11px] font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/80 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] transition-colors whitespace-nowrap cursor-pointer backdrop-blur-xs"
-          >
-            {t(keyScope === 'full' ? '全碼' : '單鍵')}
-          </button>
+                  {/* Walk Order */}
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[11px] text-[var(--dojo-text-muted)]">
+                      {t('巡航順序與跨鍵跳躍')}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
+                      {ORDER_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          title={t(opt.tip)}
+                          onClick={() => selectWalkOrder(opt.id)}
+                          className={`py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                            walkOrder === opt.id
+                              ? opt.id === 'cross_key_jump'
+                                ? 'bg-[var(--dojo-crimson-wash)] text-[var(--dojo-crimson-text)] font-semibold'
+                                : 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] font-semibold'
+                              : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                          }`}
+                        >
+                          {t(opt.label)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              synth.playClick();
-              setShowStrokeFlow((v) => !v);
-            }}
-            title={t('開關筆順記憶導線')}
-            className={`hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors cursor-pointer backdrop-blur-xs ${
-              showStrokeFlow
-                ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
-                : 'bg-[var(--dojo-surface)]/80 border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
-            }`}
-          >
-            <Route className="w-3.5 h-3.5" />
-          </button>
+                  {/* Visual & Scope Toggles */}
+                  <div className="flex flex-col gap-2 pt-2 border-t border-[var(--dojo-border)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                        <Target className="w-3.5 h-3.5 text-[var(--dojo-crimson-text)]" />
+                        <span>{t('拓撲共性焦點')}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setShowTopoFocus((v) => !v);
+                        }}
+                        className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                          showTopoFocus
+                            ? 'bg-[var(--dojo-crimson-wash)] border-[var(--dojo-crimson)]/45 text-[var(--dojo-crimson-text)]'
+                            : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                        }`}
+                      >
+                        {t(showTopoFocus ? '已開啟' : '已關閉')}
+                      </button>
+                    </div>
 
-          <div className="hidden xl:inline-flex items-center gap-0.5 p-0.5 bg-[var(--dojo-surface)]/80 border border-[var(--dojo-border)] rounded-lg backdrop-blur-xs">
-            {SCRIPT_MODE_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  synth.playClick();
-                  onChangeScriptMode(opt.id);
-                }}
-                className={`px-1.5 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer ${
-                  scriptMode === opt.id
-                    ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)]'
-                    : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
-                }`}
-              >
-                {t(opt.short)}
-              </button>
-            ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                        <Crosshair className="w-3.5 h-3.5 text-[var(--dojo-pine)]" />
+                        <span>{t('雲圖跟隨鏡頭')}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setCenterFocus((v) => !v);
+                        }}
+                        className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                          centerFocus
+                            ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
+                            : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                        }`}
+                      >
+                        {t(centerFocus ? '居中呼吸' : '固定雲圖')}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-[var(--dojo-text-sub)]">{t('敲鍵範圍')}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setKeyScope((prev) => (prev === 'full' ? 'da' : 'full'));
+                          setTypedCode('');
+                        }}
+                        className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] cursor-pointer"
+                      >
+                        {t(keyScope === 'full' ? '全碼 (2–3 鍵)' : '單鍵大碼')}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                        <Route className="w-3.5 h-3.5 text-[var(--dojo-ochre)]" />
+                        <span>{t('筆順記憶導線')}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setShowStrokeFlow((v) => !v);
+                        }}
+                        className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                          showStrokeFlow
+                            ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
+                            : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                        }`}
+                      >
+                        {t(showStrokeFlow ? '已顯示' : '已隱藏')}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Script Filter + Reshuffle */}
+                  <div className="flex flex-col gap-2 pt-2 border-t border-[var(--dojo-border)]">
+                    <div className="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
+                      {SCRIPT_MODE_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            onChangeScriptMode(opt.id);
+                          }}
+                          className={`py-1 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+                            scriptMode === opt.id
+                              ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)]'
+                              : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                          }`}
+                        >
+                          {t(opt.short)}
+                        </button>
+                      ))}
+                    </div>
+
+                    {(trainMode === 'variant_cloud' || walkOrder !== 'sequential') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleReshuffleOrReroll(true);
+                          setSettingsOpen(false);
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg bg-[var(--dojo-pine-wash)] hover:bg-[var(--dojo-pine)]/25 border border-[var(--dojo-pine)]/40 text-[var(--dojo-pine-text)] transition-colors cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>{t(walkOrder === 'sequential' ? '隨機抽換變根漢字' : '重新洗牌本組')}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
-          <div className="hidden xl:inline-flex items-center gap-0.5 p-0.5 bg-[var(--dojo-surface)]/80 border border-[var(--dojo-border)] rounded-lg backdrop-blur-xs">
+          <div className="hidden sm:inline-flex items-center gap-0.5 p-0.5 bg-[var(--dojo-surface)] border border-[var(--dojo-border)] rounded-lg">
             {THEME_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => onChangeThemeMode(opt.id)}
-                className={`px-1.5 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+                className={`px-2 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
                   themeMode === opt.id
-                    ? 'bg-[var(--dojo-ochre-wash)] text-[var(--dojo-ochre)]'
+                    ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)]'
                     : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
                 }`}
               >
@@ -843,10 +909,10 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
             type="button"
             onClick={onToggleSpeech}
             title={t('開關朗讀發音')}
-            className={`hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors cursor-pointer backdrop-blur-xs ${
+            className={`hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors cursor-pointer ${
               speechEnabled
                 ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
-                : 'bg-[var(--dojo-surface)]/80 border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                : 'bg-[var(--dojo-surface)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
             }`}
           >
             <AudioLines className="w-3.5 h-3.5" />
@@ -856,7 +922,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
             type="button"
             onClick={onToggleMute}
             aria-label={t(muted ? '開啟音效' : '關閉音效')}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--dojo-surface)]/80 hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] text-[var(--dojo-text-sub)] cursor-pointer backdrop-blur-xs"
+            className="w-8 h-8 flex items-center justify-center rounded-lg bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] text-[var(--dojo-text-sub)] cursor-pointer shrink-0"
           >
             {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>

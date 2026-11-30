@@ -482,10 +482,10 @@ export const TopologicalJourneyPalace: React.FC<TopologicalJourneyPalaceProps> =
               synth.playClick();
               onBackToDojo();
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-xs font-medium text-[var(--dojo-text)] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] text-xs font-medium text-[var(--dojo-text)] transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>道场主页</span>
+            <span>返回首页</span>
           </button>
 
           <div className="hidden md:flex items-baseline gap-2.5 min-w-0">

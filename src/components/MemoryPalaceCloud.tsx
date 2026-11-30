@@ -302,10 +302,10 @@ export const MemoryPalaceCloud: React.FC<MemoryPalaceCloudProps> = ({
               synth.playClick();
               onBack();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--dojo-text)] hover:text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border-strong)] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{t('返回')}</span>
+            <span>{t('返回首頁')}</span>
           </button>
           <div className="flex items-center gap-2 text-xs min-w-0">
             <span className="font-display text-base font-bold text-[var(--dojo-text-bright)] whitespace-nowrap">

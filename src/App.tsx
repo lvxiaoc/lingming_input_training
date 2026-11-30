@@ -21,6 +21,8 @@ import {
   BookOpen,
   ArrowLeftRight,
   Feather,
+  SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import {
   BUILTIN_SCHEMES,
@@ -97,6 +99,7 @@ import type { TopologyDrillOrder, TopologyGroupPresetId } from './data/topologyM
 import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
 import { KeystrokeCloudToggle, KeystrokePalaceCloud } from './components/KeystrokePalaceCloud';
 import { RhythmMetronome } from './components/RhythmMetronome';
+import { TrainingShellMode, UnifiedTrainingNav } from './components/UnifiedTrainingNav';
 import { synth } from './audio/synth';
 import { speech } from './audio/speech';
 
@@ -190,6 +193,7 @@ export default function App() {
   });
   const [muted, setMuted] = useState<boolean>(() => synth.isMuted());
   const [speechEnabled, setSpeechEnabled] = useState<boolean>(() => speech.isEnabled());
+  const [reflexSettingsOpen, setReflexSettingsOpen] = useState<boolean>(false);
   const [activeScheme, setActiveScheme] = useState<ShapeCodeScheme>(BUILTIN_SCHEMES[0]);
 
   const [mastery, setMastery] = useState<SchemeMasteryStore>(() =>
@@ -611,6 +615,29 @@ export default function App() {
     focusKeys && focusKeys.length === 1 && activeScheme.isLingming ? focusKeys[0] : null;
   const nextPalaceKey = singleChamberKey ? getNextPalaceKey(singleChamberKey) : null;
 
+  const handleSwitchTrainingMode = useCallback(
+    (targetMode: TrainingShellMode) => {
+      if (targetMode === 'reflex') {
+        setChamberXrayMode(null);
+        setChamberReturnTo('TITLE_MENU');
+        startPlay('reflex', [], 'root', scaffoldMode);
+      } else if (targetMode === 'palace_walk') {
+        openPalaceTrainer(
+          singleChamberKey ?? topoFocusKey ?? 'q',
+          'template',
+          'TITLE_MENU',
+          'sequential'
+        );
+      } else if (targetMode === 'topology_muscle') {
+        setGameState('TOPOLOGY_TRAINER');
+      } else if (targetMode === 'decomposition') {
+        setSubDojoReturnTo('TITLE_MENU');
+        setGameState('DECOMPOSITION_LAB');
+      }
+    },
+    [openPalaceTrainer, scaffoldMode, singleChamberKey, startPlay, topoFocusKey]
+  );
+
   const nextProgression = useMemo<{
     label: string;
     run: () => void;
@@ -888,11 +915,7 @@ export default function App() {
         }
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          synth.playClick();
-          setTopoFocusKey('q');
-          setTopoTrainerOrder('group_drill');
-          setTopoGroupPresetId('all_20_sequential');
-          setGameState('TOPOLOGY_TRAINER');
+          startPlay('reflex', null, 'root');
         }
       } else if (gameState === 'PLAYING') {
         if (e.key === 'Escape') {
@@ -1148,13 +1171,13 @@ export default function App() {
               </div>
             </header>
 
-            {/* Center: Brand Seal + Two Calm Writer Pillars */}
-            <div className="relative z-10 w-full max-w-5xl mx-auto px-6 sm:px-10 py-8 my-auto">
-              <div className="mb-8 wash-enter">
+            {/* Center: Brand Seal + 3-Layer Training Progression + Quiet Reference Strip */}
+            <div className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-10 py-6 sm:py-8 my-auto">
+              <div className="mb-7 wash-enter">
                 <svg
                   viewBox="0 0 460 92"
-                  className="w-full max-w-[400px] h-auto"
-                  aria-label={t('墨鍵道場 · 靈明輸入法記憶宮殿與拆字')}
+                  className="w-full max-w-[390px] h-auto"
+                  aria-label={t('墨鍵道場 · 靈明輸入法三階訓練入口')}
                 >
                   <rect
                     x="2"
@@ -1214,268 +1237,360 @@ export default function App() {
                     y="70"
                     fill={isWash ? '#52524E' : '#B8B0A0'}
                     fontSize="13"
-                    letterSpacing="1.6"
+                    letterSpacing="1.4"
                     fontFamily="'Plus Jakarta Sans', sans-serif"
                   >
-                    {t('記憶宮殿建形 · 拆字原則通理 · 作家無擾打底')}
+                    {t('記憶宮殿建印象 · 拓撲焦點練肌肉 · 拆字實戰成盲打')}
                   </text>
                 </svg>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 wash-enter-soft">
-                {/* Pillar 01: 20-Key Topology & Muscle Reflex */}
-                <section
-                  aria-labelledby="pillar-palace-title"
-                  className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
-                    isWash
-                      ? 'bg-[#F9F8F5]/94 border-[#141413]/15 text-[#141413] shadow-sm'
-                      : 'bg-[#121824]/90 border-[#F2EEE6]/14 text-[#F2EEE6]'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular text-[var(--dojo-ochre)] mb-2">
-                      <span>01 · {t('二十筆勢與肌肉記憶')}</span>
-                      <span>{t('共形直覺')}</span>
+              {/* PRIMARY ZONE: Three Progressive Core Training Entries */}
+              <section aria-label={t('三階核心訓練入口')} className="wash-enter-soft">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3.5">
+                  <h1 className="text-xs font-semibold tracking-wider text-[var(--dojo-text-bright)]">
+                    {t('核心訓練入口 · 三步進階')}
+                  </h1>
+                  <span className="text-xs text-[var(--dojo-text-muted)]">
+                    {t('先建印象 → 再固肌肉 → 後通拆字實戰')}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
+                  {/* STAGE 01: Memory Palace (Foundation — Build Initial Spatial Impression) */}
+                  <article
+                    aria-labelledby="stage-01-title"
+                    className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
+                      isWash
+                        ? 'bg-[#FBFBF9]/96 border-[#141413]/22 text-[#141413] shadow-sm'
+                        : 'bg-[#131A27]/94 border-[var(--dojo-crimson)]/35 text-[#F2EEE6]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular mb-2">
+                        <span className="text-[var(--dojo-crimson-text)] font-semibold">
+                          01 · {t('第一步 · 基礎印象')}
+                        </span>
+                        <span className="text-[var(--dojo-text-muted)]">{t('記憶宮殿')}</span>
+                      </div>
+                      <h2
+                        id="stage-01-title"
+                        className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
+                      >
+                        {t('記憶宮殿訓練')}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
+                        {t('先以主根建宮，從基本雲圖、萬象變根漢字到三景深反射，建立字根與鍵位的初步印象。')}
+                      </p>
                     </div>
-                    <h2
-                      id="pillar-palace-title"
-                      className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
-                    >
-                      {t('二十筆勢 · 拓撲肌肉反射')}
-                    </h2>
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
-                      {t('以《靈明尖向圖》統一 20 鍵筆法焦形，從全 20 鍵循序練透、動畫劇場到三景深雲圖反射，一氣建立指尖空間直覺。')}
-                    </p>
-                  </div>
 
-                  <div className="flex flex-col gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        synth.playClick();
-                        setTopoFocusKey('q');
-                        setTopoTrainerOrder('group_drill');
-                        setTopoGroupPresetId('all_20_sequential');
-                        setGameState('TOPOLOGY_TRAINER');
-                      }}
-                      className="w-full flex items-center justify-between gap-3 px-5 py-3.5 bg-[var(--dojo-crimson)] hover:bg-[var(--dojo-crimson-hover)] active:scale-[0.995] text-white rounded-xl shadow-md transition-all cursor-pointer"
-                    >
-                      <span className="inline-flex items-center gap-2.5 text-base font-bold whitespace-nowrap">
-                        <Play className="w-4 h-4 fill-current shrink-0" />
-                        <span>{t('進入 20 鍵肌肉記憶練習')}</span>
-                      </span>
-                      <ArrowRight className="w-4 h-4 shrink-0" />
-                    </button>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          synth.playClick();
-                          setGameState('TWENTY_KEY_THEATER');
-                        }}
-                        title={t('完整收錄靈明 20 鍵書法拓撲演變動畫、推牆阻尼示範與 A–Z 全部字根大字打印譜')}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-crimson)]/40 bg-[var(--dojo-crimson-wash)] hover:opacity-90 text-[var(--dojo-crimson-text)] transition-opacity whitespace-nowrap cursor-pointer"
-                      >
-                        <Feather className="w-3.5 h-3.5 shrink-0" />
-                        <span>{t('二十筆勢動畫劇場')}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          synth.playClick();
-                          setGameState('TOPOLOGICAL_PALACE');
-                        }}
-                        title={t('以書法拓撲筆勢作為記憶宮殿行進路線，按起勢與聲韻順序排布全部 249 簡體字根')}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-ochre)]/45 bg-[var(--dojo-ochre-wash)] hover:opacity-90 text-[var(--dojo-ochre)] transition-opacity whitespace-nowrap cursor-pointer"
-                      >
-                        <Compass className="w-3.5 h-3.5 shrink-0" />
-                        <span>{t('筆勢記憶宮殿 (249根)')}</span>
-                      </button>
-
+                    <div className="flex flex-col gap-2.5">
                       <button
                         type="button"
                         onClick={() => startPlay('reflex', null, 'root')}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        className="w-full flex items-center justify-between gap-3 px-4 py-3.5 bg-[var(--dojo-crimson)] hover:bg-[var(--dojo-crimson-hover)] active:scale-[0.995] text-white rounded-xl shadow-md transition-all cursor-pointer"
                       >
-                        <Target className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
-                        <span>{t('三景深反射打字')}</span>
+                        <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold whitespace-nowrap">
+                          <Play className="w-4 h-4 fill-current shrink-0" />
+                          <span>{t('記憶宮殿反射')}</span>
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
 
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPalaceTrainer('q', 'template', 'TITLE_MENU', 'sequential')
+                          }
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Layers className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
+                          <span>{t('基本雲圖')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPalaceTrainer('q', 'variant_cloud', 'TITLE_MENU', 'sequential')
+                          }
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <ScanSearch className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
+                          <span>{t('萬象變根漢字')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+
+                  {/* STAGE 02: Topology Focus Muscle Training (Reinforce 20-Key Muscle Memory) */}
+                  <article
+                    aria-labelledby="stage-02-title"
+                    className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
+                      isWash
+                        ? 'bg-[#F9F8F5]/94 border-[#141413]/15 text-[#141413] shadow-sm'
+                        : 'bg-[#121824]/90 border-[#F2EEE6]/14 text-[#F2EEE6]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular mb-2">
+                        <span className="text-[var(--dojo-ochre)] font-semibold">
+                          02 · {t('第二步 · 肌肉記憶')}
+                        </span>
+                        <span className="text-[var(--dojo-text-muted)]">{t('拓撲焦點')}</span>
+                      </div>
+                      <h2
+                        id="stage-02-title"
+                        className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
+                      >
+                        {t('拓撲焦點肌肉')}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
+                        {t('聚焦《靈明尖向圖》20 鍵共形核心，擊對首碼即原位點亮紅核並蔓延全根，固化指尖反射。')}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2.5">
                       <button
                         type="button"
-                        onClick={() => openPalaceCloud('TITLE_MENU', 'keyboard')}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        onClick={() => {
+                          synth.playClick();
+                          setTopoFocusKey('q');
+                          setTopoTrainerOrder('group_drill');
+                          setTopoGroupPresetId('all_20_sequential');
+                          setGameState('TOPOLOGY_TRAINER');
+                        }}
+                        className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 active:scale-[0.995] border rounded-xl transition-all cursor-pointer ${
+                          isWash
+                            ? 'bg-[#181817] hover:bg-[#2C2C2A] border-[#181817] text-[#F8F7F3] shadow-sm'
+                            : 'bg-[var(--dojo-surface-2)] hover:bg-[#222C3F] border-[var(--dojo-ochre)]/45 text-[var(--dojo-text-bright)]'
+                        }`}
                       >
-                        <Layers className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
-                        <span>{t('25 鍵宮殿圖譜')}</span>
+                        <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold whitespace-nowrap">
+                          <Target className="w-4 h-4 shrink-0 text-[var(--dojo-ochre)]" />
+                          <span>{t('全 20 鍵肌肉訓練')}</span>
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setTopoFocusKey('q');
+                            setTopoTrainerOrder('group_drill');
+                            setTopoGroupPresetId('mother_20');
+                            setGameState('TOPOLOGY_TRAINER');
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
+                          <span>{t('20 鍵母形速熱')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setTopoFocusKey('q');
+                            setTopoTrainerOrder('group_drill');
+                            setTopoGroupPresetId('all_20_core');
+                            setGameState('TOPOLOGY_TRAINER');
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Flame className="w-3.5 h-3.5 text-[var(--dojo-crimson-text)] shrink-0" />
+                          <span>{t('全 20 鍵跨跳')}</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </section>
+                  </article>
 
-                {/* Pillar 02: Character Decomposition Principles & Live Writing */}
-                <section
-                  aria-labelledby="pillar-split-title"
-                  className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
-                    isWash
-                      ? 'bg-[#F9F8F5]/94 border-[#141413]/15 text-[#141413] shadow-sm'
-                      : 'bg-[#121824]/90 border-[#F2EEE6]/14 text-[#F2EEE6]'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular text-[var(--dojo-pine-text)] mb-2">
-                      <span>02 · {t('通曉拆字理則')}</span>
-                      <span>{t('查碼實戰')}</span>
+                  {/* STAGE 03: Decomposition Principles & Live Writing */}
+                  <article
+                    aria-labelledby="stage-03-title"
+                    className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
+                      isWash
+                        ? 'bg-[#F9F8F5]/94 border-[#141413]/15 text-[#141413] shadow-sm'
+                        : 'bg-[#121824]/90 border-[#F2EEE6]/14 text-[#F2EEE6]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular mb-2">
+                        <span className="text-[var(--dojo-pine-text)] font-semibold">
+                          03 · {t('第三步 · 拆字成文')}
+                        </span>
+                        <span className="text-[var(--dojo-text-muted)]">{t('拆字實戰')}</span>
+                      </div>
+                      <h2
+                        id="stage-03-title"
+                        className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
+                      >
+                        {t('拆字與文心實戰')}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
+                        {t('掌握「順筆取根、取大優先、四碼封頂、簡碼直上」，通過查碼、實戰短文與抄經流暢盲打。')}
+                      </p>
                     </div>
-                    <h2
-                      id="pillar-split-title"
-                      className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
-                    >
-                      {t('拆字原則 · 查碼與文心實戰')}
-                    </h2>
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
-                      {t('掌握「順筆取根、取大優先、四碼封頂、簡碼直上」四則；隨時查驗單字拆法並以短文抄經流暢過渡。')}
-                    </p>
-                  </div>
 
-                  <div className="flex flex-col gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        synth.playClick();
-                        setSubDojoReturnTo('TITLE_MENU');
-                        setDecompositionTab('rules');
-                        setGameState('DECOMPOSITION_LAB');
-                      }}
-                      className={`w-full flex items-center justify-between gap-3 px-5 py-3.5 active:scale-[0.995] border rounded-xl transition-all cursor-pointer ${
-                        isWash
-                          ? 'bg-[#181817] hover:bg-[#2C2C2A] border-[#181817] text-[#F8F7F3] shadow-sm'
-                          : 'bg-[var(--dojo-pine)] hover:brightness-110 border-[var(--dojo-pine)] text-white shadow-md'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2.5 text-base font-bold whitespace-nowrap">
-                        <BookOpen className="w-4 h-4 shrink-0" />
-                        <span>{t('拆字原則與查碼試練')}</span>
-                      </span>
-                      <ArrowRight className="w-4 h-4 shrink-0" />
-                    </button>
-
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col gap-2.5">
                       <button
                         type="button"
                         onClick={() => {
                           synth.playClick();
                           setSubDojoReturnTo('TITLE_MENU');
-                          setDecompositionTab('lookup');
+                          setDecompositionTab('rules');
                           setGameState('DECOMPOSITION_LAB');
                         }}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 active:scale-[0.995] border rounded-xl transition-all cursor-pointer ${
+                          isWash
+                            ? 'bg-[#181817] hover:bg-[#2C2C2A] border-[#181817] text-[#F8F7F3] shadow-sm'
+                            : 'bg-[var(--dojo-pine)]/90 hover:bg-[var(--dojo-pine)] border-[var(--dojo-pine)] text-white'
+                        }`}
                       >
-                        <Search className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
-                        <span>{t('查字拆碼')}</span>
+                        <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold whitespace-nowrap">
+                          <BookOpen className="w-4 h-4 shrink-0" />
+                          <span>{t('拆字原則與查碼')}</span>
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          synth.playClick();
-                          setSubDojoReturnTo('TITLE_MENU');
-                          setDecompositionTab('check');
-                          setGameState('DECOMPOSITION_LAB');
-                        }}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
-                        <span>{t('通理自測 (12字)')}</span>
-                      </button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setSubDojoReturnTo('TITLE_MENU');
+                            setDrillLaunchPreset({ tab: 'hardsplit' });
+                            setGameState('DRILL_STUDIO');
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Flame className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
+                          <span>{t('彩墨實戰短文')}</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          synth.playClick();
-                          setSubDojoReturnTo('TITLE_MENU');
-                          setDrillLaunchPreset({ tab: 'hardsplit' });
-                          setGameState('DRILL_STUDIO');
-                        }}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                      >
-                        <Flame className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
-                        <span>{t('彩墨實戰短文')}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          synth.playClick();
-                          setSubDojoReturnTo('TITLE_MENU');
-                          setGameState('HUANGTING_DOJO');
-                        }}
-                        className="inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                      >
-                        <ScrollText className="w-3.5 h-3.5 text-[var(--dojo-text-sub)] shrink-0" />
-                        <span>{t('靜心抄經試寫')}</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setSubDojoReturnTo('TITLE_MENU');
+                            setGameState('HUANGTING_DOJO');
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <ScrollText className="w-3.5 h-3.5 text-[var(--dojo-text-sub)] shrink-0" />
+                          <span>{t('靜心抄經')}</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </section>
-              </div>
-
-              {/* Clean writer pure-shape single-key studio entry */}
-              <div className="mt-5 rounded-xl border border-[var(--dojo-border)] bg-[var(--dojo-surface)] wash:bg-[var(--dojo-surface)]/92 p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-mono-tabular text-[var(--dojo-ochre)]">
-                      {t('作家素形單鍵工坊')}
-                    </span>
-                    <span className="text-[var(--dojo-text-muted)]">·</span>
-                    <span className="text-[var(--dojo-text-sub)]">
-                      {t('25 鍵無 X · 零並擊零音托 · 四碼定長 100% 自分割')}
-                    </span>
-                  </div>
-                  <p className="text-sm text-[var(--dojo-text)]">
-                    {t('素形單鍵 · 臨紙試寫與自由起草台')}
-                    <span className="text-xs text-[var(--dojo-text-muted)] ml-2">
-                      {t('可直接試寫散文並反查 1,067 簡體字四碼')}
-                    </span>
-                  </p>
+                  </article>
                 </div>
-                <div className="shrink-0 flex flex-wrap items-center gap-2">
+              </section>
+
+              {/* SECONDARY ZONE: Explanatory Animations, Printable Charts & Reference Tools */}
+              <section
+                aria-labelledby="reference-zone-title"
+                className="mt-7 pt-5 border-t border-[var(--dojo-border)]/80"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                  <h2
+                    id="reference-zone-title"
+                    className="text-xs font-semibold text-[var(--dojo-text-sub)]"
+                  >
+                    {t('圖解說明與參考工具')}
+                  </h2>
+                  <span className="text-xs text-[var(--dojo-text-muted)]">
+                    {t('筆勢原理動畫 · 紙面打印大字譜 · 查碼與起草工坊')}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      synth.playClick();
+                      setGameState('TWENTY_KEY_THEATER');
+                    }}
+                    title={t('逐鍵觀看二十筆勢動畫演變、推牆動覺示範，並匯出鍵盤新雲圖與 A–Z 全字根打印譜')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Feather className="w-3.5 h-3.5 text-[var(--dojo-crimson-text)] shrink-0" />
+                    <span>{t('二十筆勢動畫劇場 · 打印譜')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      synth.playClick();
+                      setGameState('TOPOLOGICAL_PALACE');
+                    }}
+                    title={t('按起勢筆順瀏覽 20 宮共 249 枚簡體字根路線圖')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
+                    <span>{t('筆勢記憶宮殿路徑 (249根)')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openPalaceCloud('TITLE_MENU', 'keyboard')}
+                    title={t('檢視 25 鍵全盤主根與字根全景圖譜')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Layers className="w-3.5 h-3.5 text-[var(--dojo-text-sub)] shrink-0" />
+                    <span>{t('25 鍵宮殿圖譜')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      synth.playClick();
+                      setSubDojoReturnTo('TITLE_MENU');
+                      setDecompositionTab('lookup');
+                      setGameState('DECOMPOSITION_LAB');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Search className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
+                    <span>{t('查字拆碼速查')}</span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {
                       synth.playClick();
                       setGameState('WRITER_SINGLE_KEY');
                     }}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--dojo-crimson)] hover:bg-[var(--dojo-crimson-hover)] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Keyboard className="w-3.5 h-3.5 shrink-0" />
-                    <span>{t('進入素形單鍵試寫')}</span>
-                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                    <Keyboard className="w-3.5 h-3.5 text-[var(--dojo-text-sub)] shrink-0" />
+                    <span>{t('素形單鍵起草台')}</span>
                   </button>
+
                   <button
                     type="button"
                     onClick={() => {
                       synth.playClick();
                       setGameState('KINETIC_LAB');
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
+                    <ArrowLeftRight className="w-3.5 h-3.5 text-[var(--dojo-text-sub)] shrink-0" />
                     <span>{t('並擊對照')}</span>
                   </button>
                 </div>
-              </div>
+              </section>
             </div>
 
             {/* Quiet writer philosophy footer */}
             <footer className="relative z-10 px-6 sm:px-10 pb-6 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--dojo-text-muted)]">
               <span>
-                {t('熟習二十筆勢焦形與拆字法則後，即可自然盲打書寫 · 貴在知行合一')}
+                {t('記憶宮殿建印象 → 拓撲焦點練肌肉 → 拆字實戰成盲打 · 貴在知行合一')}
               </span>
               <span className="hidden sm:inline font-mono-tabular">
-                {t('Enter / Space 進入 20 鍵肌肉記憶練習')}
+                {t('Enter / Space 直接開始第一步：記憶宮殿反射')}
               </span>
             </footer>
           </div>
@@ -1486,6 +1601,8 @@ export default function App() {
       {gameState === 'DECOMPOSITION_LAB' && (
         <DecompositionLab
           initialTab={decompositionTab}
+          scheme={activeScheme}
+          mastery={mastery}
           scriptMode={scriptMode}
           onChangeScriptMode={(next) => handleChangeScriptMode(next)}
           themeMode={themeMode}
@@ -1493,6 +1610,7 @@ export default function App() {
           muted={muted}
           onToggleMute={toggleMute}
           onBack={() => setGameState('TITLE_MENU')}
+          onSwitchTrainingMode={handleSwitchTrainingMode}
           onOpenDrillStudio={() => {
             setSubDojoReturnTo('DECOMPOSITION_LAB');
             setDrillLaunchPreset({ tab: 'hardsplit' });
@@ -1544,6 +1662,8 @@ export default function App() {
           speechEnabled={speechEnabled}
           onToggleSpeech={toggleSpeech}
           onBack={() => setGameState(palaceTrainerConfig.returnTo)}
+          onBackToHome={() => setGameState('TITLE_MENU')}
+          onSwitchTrainingMode={handleSwitchTrainingMode}
         />
       )}
 
@@ -1648,15 +1768,19 @@ export default function App() {
           initialKey={topoFocusKey}
           initialOrder={topoTrainerOrder}
           initialGroupPresetId={topoGroupPresetId}
+          scheme={activeScheme}
+          mastery={mastery}
           scriptMode={scriptMode}
           themeMode={themeMode}
           onChangeThemeMode={handleChangeThemeMode}
           muted={muted}
           onToggleMute={toggleMute}
+          onBackToHome={() => setGameState('TITLE_MENU')}
           onBackToTheater={(k) => {
             setTopoFocusKey(k);
             setGameState('TWENTY_KEY_THEATER');
           }}
+          onSwitchTrainingMode={handleSwitchTrainingMode}
         />
       )}
 
@@ -1685,70 +1809,39 @@ export default function App() {
         gameState !== 'TOPOLOGY_TRAINER' &&
         gameState !== 'TOPOLOGICAL_PALACE' && (
         <div className="relative z-10 w-full h-full flex flex-col">
-          {/* Compact low-occlusion perimeter HUD */}
-          <header className="shrink-0 h-12 px-4 sm:px-6 bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 wash:backdrop-blur-sm border-b border-[var(--dojo-border)] flex items-center justify-between gap-3 z-30">
-            <div className="flex items-center gap-2 text-xs min-w-0 overflow-hidden">
-              {chamberXrayMode?.active ? (
-                <>
-                  <span className="font-display text-sm font-bold text-[var(--dojo-text-bright)] whitespace-nowrap">
-                    {chamberXrayMode.key
-                      ? `${chamberXrayMode.key.toUpperCase()} ${t('鍵宮殿')}（${
-                          LINGMING_CHAMBER_BY_KEY[chamberXrayMode.key]?.primaryAnchor || ''
-                        }）· ${t('字中辨根')}`
-                      : t('全宮殿隨機字中辨根')}
-                  </span>
-                  <span aria-hidden="true" className="text-[var(--dojo-text-muted)]">·</span>
-                  <span className="text-[var(--dojo-ochre)] truncate">
-                    {t('僅輸入高亮筆畫字根全碼')} · {t(SCRIPT_MODE_LABELS[scriptMode])}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="font-display text-sm font-bold text-[var(--dojo-text-bright)] whitespace-nowrap">
-                    {singleChamberKey
-                      ? `${singleChamberKey.toUpperCase()} ${t('鍵宮殿')}（${
-                          LINGMING_CHAMBER_BY_KEY[singleChamberKey]?.primaryAnchor || ''
-                        }）`
-                      : t(MODE_OPTIONS.find((m) => m.id === mode)?.label ?? '記憶宮殿反射')}
-                  </span>
-                  <span aria-hidden="true" className="text-[var(--dojo-text-muted)]">·</span>
-                  <span className="text-[var(--dojo-text-sub)] truncate">
-                    {singleChamberKey ? t('逐鍵巡禮') : t(activeScheme.shortName)}
-                  </span>
-                  {activeScheme.isLingming && singleChamberKey && (
-                    <>
-                      <span aria-hidden="true" className="hidden md:inline text-[var(--dojo-text-muted)]">·</span>
-                      <span className="hidden md:inline text-[var(--dojo-pine-text)] whitespace-nowrap">
-                        {t(SCRIPT_MODE_LABELS[scriptMode])}
-                      </span>
-                    </>
-                  )}
-                  {activeScheme.isLingming && !singleChamberKey && (
-                    <>
-                      <span aria-hidden="true" className="hidden md:inline shrink-0 text-[var(--dojo-text-muted)]">·</span>
-                      <span className="hidden md:inline text-[var(--dojo-ochre)] truncate">
-                        {t(SCOPE_OPTIONS.find((s) => s.id === trainingScope)?.label ?? '')}
-                      </span>
-                      <span aria-hidden="true" className="hidden xl:inline shrink-0 text-[var(--dojo-text-muted)]">·</span>
-                      <span className="hidden xl:inline shrink-0 text-[var(--dojo-pine-text)] whitespace-nowrap">
-                        {t(SCRIPT_MODE_LABELS[scriptMode])}
-                      </span>
-                    </>
-                  )}
-                </>
+          {/* Unified Top Navigation Bar + Quiet Telemetry & Practical Controls */}
+          <header className="shrink-0 h-12 px-4 sm:px-6 bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 wash:backdrop-blur-sm border-b border-[var(--dojo-border)] flex items-center justify-between gap-2.5 z-30">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <UnifiedTrainingNav
+                activeMode="reflex"
+                onBackToHome={() => setGameState('TITLE_MENU')}
+                onSelectMode={handleSwitchTrainingMode}
+              />
+
+              {/* Subtle active context badge on ultra-wide viewports */}
+              {(chamberXrayMode?.active || singleChamberKey) && (
+                <span className="hidden 2xl:inline text-xs text-[var(--dojo-ochre)] whitespace-nowrap truncate">
+                  {chamberXrayMode?.active
+                    ? chamberXrayMode.key
+                      ? `${chamberXrayMode.key.toUpperCase()} ${t('宮字中辨根')}`
+                      : t('全宮殿字中辨根')
+                    : `${singleChamberKey?.toUpperCase()} ${t('鍵宮殿')}（${
+                        LINGMING_CHAMBER_BY_KEY[singleChamberKey ?? '']?.primaryAnchor || ''
+                      }）`}
+                </span>
               )}
             </div>
 
             {/* Quiet writer telemetry meters */}
-            <div className="shrink-0 flex items-center gap-3 xl:gap-4 text-xs font-mono-tabular whitespace-nowrap">
-              <div className="hidden sm:flex items-baseline gap-1 whitespace-nowrap">
+            <div className="shrink-0 flex items-center gap-2.5 xl:gap-3.5 text-xs font-mono-tabular whitespace-nowrap">
+              <div className="hidden md:flex items-baseline gap-1 whitespace-nowrap">
                 <span className="text-[var(--dojo-text-muted)] font-sans">{t('均鍵')}</span>
                 <span className="text-sm font-semibold text-[var(--dojo-text)]">
                   {hud.avgKeyMs > 0 ? `${hud.avgKeyMs}ms` : '--'}
                 </span>
               </div>
 
-              <div className="hidden md:flex items-baseline gap-1 whitespace-nowrap">
+              <div className="hidden lg:flex items-baseline gap-1 whitespace-nowrap">
                 <span className="text-[var(--dojo-text-muted)] font-sans">{t('準確')}</span>
                 <span className="text-sm font-semibold text-[var(--dojo-pine-text)]">{hud.accuracy}%</span>
               </div>
@@ -1761,90 +1854,157 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right: Functional controls including instant Depth/Split A-B & Theme comparison */}
+            {/* Right: Unified Minimal Controls (Pull-Focus + Settings Popover + Theme + Speech + Mute + Pause) */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={toggleLayoutMode}
-                title={t('即時對比「疊層景深零掃視」與「上下分區」')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[var(--dojo-text)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border-strong)] rounded-md transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <Layers className="w-3.5 h-3.5 text-[#3B7CC4] wash:text-[#181817]" />
-                <span className="hidden lg:inline">
-                  {t(layoutMode === 'depth' ? 'Alice 景深' : '上下分區')}
-                </span>
-              </button>
-
-              {activeScheme.isLingming && <KeystrokeCloudToggle compact />}
-
-              {activeScheme.isLingming && (
-                <button
-                  type="button"
-                  onClick={() => openPalaceCloud('PLAYING')}
-                  title={t('查看筆畫鍵位雲圖記憶宮殿')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[var(--dojo-ochre)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-ochre)]/35 rounded-md transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  <Compass className="w-3.5 h-3.5 text-[var(--dojo-ochre)]" />
-                  <span className="hidden sm:inline">{t('雲圖')}</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={toggleHideCodeHints}
-                title={t(hideCodeHints ? '目前隱藏下方鍵碼槽（按 Tab 可臨時偷看），點擊顯示' : '隱藏下方鍵位編碼槽，保持極簡勿打擾')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
-                  hideCodeHints
-                    ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
-                    : 'bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
-                }`}
-              >
-                <Keyboard className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">{t(hideCodeHints ? '鍵碼隱藏' : '顯示鍵碼')}</span>
-              </button>
-
-              {activeScheme.isLingming && (
-                <button
-                  type="button"
-                  onClick={toggleCloudEchoMotion}
-                  title={t('切換背景雲圖出場方式：原地漸顯（極簡勿打擾） vs 從背景 Alice 鍵位放大到前螢幕')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--dojo-pine)]" />
-                  <span className="hidden xl:inline">
-                    {t(cloudEchoMotion === 'fade' ? '雲圖漸顯' : '鍵位放大')}
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={cycleScaffold}
-                title={t('切換漸隱 / 默背模式')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-md transition-colors whitespace-nowrap cursor-pointer"
-              >
-                {scaffoldMode === 'blind' ? (
-                  <EyeOff className="w-3.5 h-3.5 text-[var(--dojo-pine)]" />
-                ) : (
-                  <Eye className="w-3.5 h-3.5 text-[var(--dojo-ochre)]" />
-                )}
-                <span className="hidden xl:inline">{t(SCAFFOLD_LABELS[scaffoldMode])}</span>
-              </button>
-
               <button
                 type="button"
                 onClick={() => setHintPulseTick((n) => n + 1)}
                 title={t('瞬間拉焦顯示提示 (Tab)')}
-                className="px-2.5 py-1.5 text-xs font-medium text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                className="px-2.5 py-1.5 text-xs font-medium text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border border-[var(--dojo-border)] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
               >
                 {t('拉焦')}
               </button>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    synth.playClick();
+                    setReflexSettingsOpen((v) => !v);
+                  }}
+                  aria-expanded={reflexSettingsOpen}
+                  title={t('宮殿反射訓練設定')}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                    reflexSettingsOpen
+                      ? 'bg-[var(--dojo-surface-2)] border-[var(--dojo-border-strong)] text-[var(--dojo-text-bright)]'
+                      : 'bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{t('設定')}</span>
+                </button>
+
+                {reflexSettingsOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setReflexSettingsOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-80 z-50 rounded-xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface)] shadow-2xl p-3.5 flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-[var(--dojo-text-bright)]">
+                          {t('宮殿反射設定')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setReflexSettingsOpen(false)}
+                          aria-label={t('關閉設定')}
+                          className="p-1 rounded text-[var(--dojo-text-muted)] hover:text-[var(--dojo-text-bright)] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                          <Layers className="w-3.5 h-3.5 text-[#3B7CC4] wash:text-[#181817]" />
+                          <span>{t('鍵盤呈現方式')}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={toggleLayoutMode}
+                          className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] cursor-pointer"
+                        >
+                          {t(layoutMode === 'depth' ? 'Alice 景深' : '上下分區')}
+                        </button>
+                      </div>
+
+                      {activeScheme.isLingming && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-[var(--dojo-text-sub)]">
+                            {t('擊鍵宮殿雲圖')}
+                          </span>
+                          <KeystrokeCloudToggle compact />
+                        </div>
+                      )}
+
+                      {activeScheme.isLingming && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[var(--dojo-pine)]" />
+                            <span>{t('雲圖出場動效')}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={toggleCloudEchoMotion}
+                            className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] cursor-pointer"
+                          >
+                            {t(cloudEchoMotion === 'fade' ? '雲圖漸顯' : '鍵位放大')}
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                          <Keyboard className="w-3.5 h-3.5 text-[var(--dojo-text-muted)]" />
+                          <span>{t('下方鍵位碼槽')}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={toggleHideCodeHints}
+                          className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                            hideCodeHints
+                              ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
+                              : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                          }`}
+                        >
+                          {t(hideCodeHints ? '極簡隱藏' : '顯示鍵碼')}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                          {scaffoldMode === 'blind' ? (
+                            <EyeOff className="w-3.5 h-3.5 text-[var(--dojo-pine)]" />
+                          ) : (
+                            <Eye className="w-3.5 h-3.5 text-[var(--dojo-ochre)]" />
+                          )}
+                          <span>{t('記憶漸隱節奏')}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={cycleScaffold}
+                          className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] cursor-pointer"
+                        >
+                          {t(SCAFFOLD_LABELS[scaffoldMode])}
+                        </button>
+                      </div>
+
+                      {activeScheme.isLingming && (
+                        <div className="pt-2 border-t border-[var(--dojo-border)]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReflexSettingsOpen(false);
+                              openPalaceCloud('PLAYING');
+                            }}
+                            className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--dojo-ochre)]/35 bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] cursor-pointer"
+                          >
+                            <Compass className="w-3.5 h-3.5" />
+                            <span>{t('查閱筆畫宮殿全景圖')}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
 
               {/* Compact theme toggle inside active play */}
               <div
                 role="group"
                 aria-label={t('切換道場視覺色調')}
-                className="hidden sm:inline-flex items-center p-0.5 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface)]"
+                className="hidden sm:inline-flex items-center p-0.5 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]"
               >
                 {THEME_OPTIONS.map((opt) => (
                   <button
@@ -1852,7 +2012,7 @@ export default function App() {
                     type="button"
                     onClick={() => handleChangeThemeMode(opt.id)}
                     title={t(opt.label)}
-                    className={`px-2 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+                    className={`px-2 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
                       themeMode === opt.id
                         ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)]'
                         : 'text-[var(--dojo-text-muted)] hover:text-[var(--dojo-text)]'
@@ -1868,14 +2028,13 @@ export default function App() {
                 onClick={toggleSpeech}
                 title={t(speechEnabled ? '關閉字根發音朗讀' : '開啟字根發音朗讀')}
                 aria-label={t(speechEnabled ? '關閉字根發音' : '開啟字根發音')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                className={`hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors cursor-pointer shrink-0 ${
                   speechEnabled
                     ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
                     : 'bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-muted)]'
                 }`}
               >
                 <AudioLines className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">{t(speechEnabled ? '發音開' : '發音關')}</span>
               </button>
 
               <button
@@ -1883,9 +2042,9 @@ export default function App() {
                 onClick={toggleMute}
                 title={t(muted ? '按鍵音效：已關閉（點擊開啟）' : '按鍵音效：已開啟（點擊靜音）')}
                 aria-label={t(muted ? '開啟按鍵音效' : '關閉按鍵音效')}
-                className="w-8 h-8 flex items-center justify-center rounded-md text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] hover:bg-[var(--dojo-surface-2)] transition-colors cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] transition-colors cursor-pointer shrink-0"
               >
-                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
               </button>
 
               <button
@@ -1894,9 +2053,9 @@ export default function App() {
                   setGameState((prev) => (prev === 'PLAYING' ? 'PAUSED' : 'PLAYING'))
                 }
                 aria-label={t('暫停')}
-                className="w-8 h-8 flex items-center justify-center rounded-md text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] hover:bg-[var(--dojo-surface-2)] transition-colors cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] transition-colors cursor-pointer shrink-0"
               >
-                <Pause className="w-4 h-4" />
+                <Pause className="w-3.5 h-3.5" />
               </button>
             </div>
           </header>

@@ -537,10 +537,10 @@ export const ExtremeDrillStudio: React.FC<ExtremeDrillStudioProps> = ({
               synth.playClick();
               onBack();
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] hover:text-[var(--dojo-text-bright)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{t('返回大廳')}</span>
+            <span>{t('返回首頁')}</span>
           </button>
           <span aria-hidden="true" className="text-[var(--dojo-text-muted)]">·</span>
           <span className="font-display text-sm font-bold tracking-wide text-[var(--dojo-text-bright)] whitespace-nowrap shrink-0">
