@@ -1573,6 +1573,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   return (
     <>
       <div
+        data-next-key={targetCode[typedCode.length] ?? ''}
         onMouseMove={() => {
           if (chromeCalm) setChromeCalm(false);
         }}

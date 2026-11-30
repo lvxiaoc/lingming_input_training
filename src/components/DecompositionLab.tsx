@@ -624,6 +624,7 @@ export const DecompositionLab: React.FC<DecompositionLabProps> = ({
 
   return (
     <div
+      data-next-key={targetCode[typed.length] ?? ''}
       className="relative z-10 w-full h-full flex flex-col bg-[var(--dojo-canvas)] wash:bg-transparent text-[var(--dojo-text)] overflow-hidden"
       style={{
         background: isWash

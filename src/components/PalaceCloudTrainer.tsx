@@ -606,6 +606,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
 
   return (
     <div
+      data-next-key={targetCode[typedCode.length] ?? ''}
       onMouseMove={() => {
         if (chromeCalm) setChromeCalm(false);
       }}

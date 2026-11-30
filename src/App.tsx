@@ -2061,7 +2061,11 @@ export default function App() {
           </header>
 
           {/* ==================== UNIFIED STAGE ==================== */}
-          <main ref={stageRef} className="flex-1 min-h-0 relative overflow-hidden bg-[var(--dojo-canvas)] wash:bg-transparent">
+          <main
+            ref={stageRef}
+            data-next-key={target?.nextKey ?? ''}
+            className="flex-1 min-h-0 relative overflow-hidden bg-[var(--dojo-canvas)] wash:bg-transparent"
+          >
             {/* Layer 0: Alice Split Keyboard backdrop */}
             {layoutMode === 'depth' && (
               <div className="absolute inset-0 z-10 wash-enter">
