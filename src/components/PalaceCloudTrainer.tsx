@@ -1338,33 +1338,6 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
 
       {/* MAIN FULL-VIEWPORT ZEN STAGE: Moving Cloud with Stationary Centered Focal Point */}
       <main className="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
-        {/* Whisper-quiet kinesthetic cluster anchor when in 焦形符號宮 mode (auto-fades during typing) */}
-        {isSymbolPalace && !roundDone && (
-          <div
-            className={`pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--dojo-border)]/70 bg-[var(--dojo-surface)]/65 backdrop-blur-xs text-[11px] text-[var(--dojo-text-sub)] whitespace-nowrap transition-opacity duration-500 ${
-              chromeCalm ? 'opacity-0' : 'opacity-85'
-            }`}
-          >
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{
-                backgroundColor: isWash
-                  ? renderSymbolModel.cluster.washAccentHex
-                  : renderSymbolModel.cluster.accentHex,
-              }}
-            />
-            <span className="font-medium text-[var(--dojo-text-bright)]">
-              {t(renderSymbolModel.cluster.title)}
-            </span>
-            <span className="opacity-40">·</span>
-            <span className="font-mono-tabular text-[var(--dojo-ochre)]">
-              {t(renderSymbolModel.spec.fingerRoute)}
-            </span>
-            <span className="hidden sm:inline opacity-40">·</span>
-            <span className="hidden sm:inline">{t(renderSymbolModel.spec.muscleCue)}</span>
-          </div>
-        )}
-
         {/* Moving Cloud Canvas:
             A square 100x100 SVG coordinate plane translated by (50 - activeStep.cx)%, (50 - activeStep.cy)%
             so the currently targeted radical / variant Hanzi glides effortlessly into dead screen center! */}
@@ -1389,7 +1362,7 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
               shouldBreatheCentered={shouldBreatheCentered}
               showTopoFocus={showTopoFocus}
               showStrokeFlow={showStrokeFlow}
-              showFingerVector
+              showFingerVector={false}
               onStepClick={(step) => {
                 const qIdx = queueSteps.findIndex((q) => q.nodeId === step.nodeId);
                 if (qIdx >= 0) jumpToStep(qIdx);

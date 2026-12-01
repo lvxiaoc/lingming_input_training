@@ -165,113 +165,70 @@ function drawSymbolCard(
   const mapY = (v: number) => sy + (v / 100) * stageSize;
   const unit = stageSize / 100;
 
-  // Crosshair
-  ctx.save();
-  ctx.setLineDash([5, 7]);
-  ctx.strokeStyle = isWash ? 'rgba(28,36,33,0.07)' : 'rgba(226,232,240,0.06)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(mapX(50), mapY(8));
-  ctx.lineTo(mapX(50), mapY(92));
-  ctx.moveTo(mapX(8), mapY(50));
-  ctx.lineTo(mapX(92), mapY(50));
-  ctx.stroke();
-  ctx.restore();
+  const monumentInk = isWash ? '#2E3633' : '#466163';
+  const thrustInk = isWash ? '#9A5442' : '#A46453';
 
-  // Monumental standardized focal symbol spine
+  // Monumental standardized focal symbol spine (calm unified ink silhouette matching 基本雲圖)
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const stroke of spec.spineStrokes) {
+  ctx.lineWidth = 8.0 * unit;
+  spec.spineStrokes.forEach((stroke, sIdx) => {
     const pts = spec.curved ? sampleCatmullCanvas(stroke, 20) : stroke;
-    if (pts.length < 2) continue;
-
-    // Broad translucent body
+    if (pts.length < 2) return;
+    const isThrust = spec.accentStrokeIndex === sIdx;
+    ctx.strokeStyle = isThrust ? thrustInk : monumentInk;
+    ctx.globalAlpha = isThrust
+      ? isWash
+        ? 0.34
+        : 0.46
+      : isWash
+        ? 0.24
+        : 0.36;
     ctx.beginPath();
     ctx.moveTo(mapX(pts[0].x), mapY(pts[0].y));
     for (let i = 1; i < pts.length; i++) ctx.lineTo(mapX(pts[i].x), mapY(pts[i].y));
-    ctx.strokeStyle = accent;
-    ctx.globalAlpha = isWash ? 0.16 : 0.22;
-    ctx.lineWidth = 6.0 * unit;
     ctx.stroke();
-
-    // Inner architectural core bone
-    ctx.globalAlpha = isWash ? 0.44 : 0.56;
-    ctx.lineWidth = 1.45 * unit;
-    ctx.stroke();
-  }
+  });
+  ctx.strokeStyle = monumentInk;
+  ctx.globalAlpha = isWash ? 0.24 : 0.36;
 
   // Terminal arrow
   if (spec.terminalArrow && terminalTangent) {
-    ctx.strokeStyle = accent;
-    ctx.globalAlpha = isWash ? 0.55 : 0.68;
-    ctx.lineWidth = 1.7 * unit;
+    ctx.lineWidth = 6.0 * unit;
     drawArrowHead(
       ctx,
       mapX(terminalTangent.tip.x),
       mapY(terminalTangent.tip.y),
       terminalTangent.ux,
       terminalTangent.uy,
-      5.8 * unit
+      8.0 * unit
     );
   }
 
   // Flanking beads for V
   if (spec.accentBeads) {
+    ctx.fillStyle = monumentInk;
     for (const b of spec.accentBeads) {
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = isWash ? 0.16 : 0.22;
       ctx.beginPath();
-      ctx.arc(mapX(b.x), mapY(b.y), 4.0 * unit, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = isWash ? 0.58 : 0.72;
-      ctx.beginPath();
-      ctx.arc(mapX(b.x), mapY(b.y), 1.8 * unit, 0, Math.PI * 2);
+      ctx.arc(mapX(b.x), mapY(b.y), 3.2 * unit, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // Shock arc for T/Y
-  if (spec.shockArc) {
-    ctx.strokeStyle = accent;
-    ctx.globalAlpha = isWash ? 0.48 : 0.6;
-    ctx.lineWidth = 1.3 * unit;
-    ctx.beginPath();
-    ctx.moveTo(mapX(spec.shockArc.start.x), mapY(spec.shockArc.start.y));
-    ctx.quadraticCurveTo(
-      mapX(spec.shockArc.ctrl.x),
-      mapY(spec.shockArc.ctrl.y),
-      mapX(spec.shockArc.end.x),
-      mapY(spec.shockArc.end.y)
-    );
-    ctx.stroke();
-  }
-
   // Secondary micro-trough for J
   if (spec.secondaryTrough && spec.secondaryTrough.length >= 2) {
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = accent;
-    ctx.globalAlpha = isWash ? 0.34 : 0.4;
-    ctx.lineWidth = 1.1 * unit;
+    ctx.lineWidth = 2.4 * unit;
+    ctx.globalAlpha = isWash ? 0.19 : 0.28;
     ctx.beginPath();
     ctx.moveTo(mapX(spec.secondaryTrough[0].x), mapY(spec.secondaryTrough[0].y));
     for (let i = 1; i < spec.secondaryTrough.length; i++) {
       ctx.lineTo(mapX(spec.secondaryTrough[i].x), mapY(spec.secondaryTrough[i].y));
     }
     ctx.stroke();
-    ctx.restore();
   }
 
-  // Start anchor ring
-  ctx.strokeStyle = accent;
-  ctx.globalAlpha = 0.58;
-  ctx.lineWidth = 0.85 * unit;
-  ctx.beginPath();
-  ctx.arc(mapX(startPoint.x), mapY(startPoint.y), 2.4 * unit, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Finger vector arrow
+  // Optional finger vector arrow
   if (opts.showFingerVector && spec.vectorArrow) {
     const { from, to } = spec.vectorArrow;
     const dx = to.x - from.x;
@@ -279,8 +236,8 @@ function drawSymbolCard(
     const len = Math.hypot(dx, dy) || 1;
     ctx.save();
     ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = accent;
-    ctx.globalAlpha = 0.46;
+    ctx.strokeStyle = monumentInk;
+    ctx.globalAlpha = 0.36;
     ctx.lineWidth = 0.9 * unit;
     ctx.beginPath();
     ctx.moveTo(mapX(from.x), mapY(from.y));
@@ -292,37 +249,14 @@ function drawSymbolCard(
   }
   ctx.restore();
 
-  // Frequency-ordered radicals
-  const bgFill = isWash ? '#FAF9F4' : '#111824';
+  // Frequency-ordered radicals hugging cleanly around the symbol silhouette
   for (const step of steps) {
     const px = mapX(step.cx);
     const py = mapY(step.cy);
     const fs = step.glyphSize * 1.12 * unit;
 
-    // Soft local paper cushion
-    const grad = ctx.createRadialGradient(px, py, 0, px, py, Math.max(4.5 * unit, fs * 0.78));
-    grad.addColorStop(0, bgFill);
-    grad.addColorStop(0.65, isWash ? 'rgba(250,249,244,0.68)' : 'rgba(17,24,36,0.72)');
-    grad.addColorStop(1, isWash ? 'rgba(250,249,244,0)' : 'rgba(17,24,36,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(px, py, Math.max(4.5 * unit, fs * 0.78), 0, Math.PI * 2);
-    ctx.fill();
-
-    // High-freq #1 marker ring
-    if (step.freqIndex === 0) {
-      ctx.save();
-      ctx.strokeStyle = accent;
-      ctx.globalAlpha = 0.52;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(px, py, fs * 0.62, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
     ctx.fillStyle = freqPalette[step.symbolFreqTier];
-    ctx.font = `${step.symbolFreqTier === 'high' ? 700 : step.symbolFreqTier === 'mid' ? 600 : 500} ${fs.toFixed(1)}px "Noto Serif SC", "Noto Serif TC", serif`;
+    ctx.font = `${step.freqIndex === 0 ? 600 : 500} ${fs.toFixed(1)}px "Noto Serif SC", "Noto Serif TC", serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(step.char, px, py);

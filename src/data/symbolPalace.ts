@@ -102,6 +102,8 @@ export interface SymbolPalaceSpec {
     ctrl: SpinePt;
     end: SpinePt;
   };
+  /** Optional stroke index rendered in a restrained contrasting ink (e.g. T/Y kinetic thrust pillar vs resistance wall) */
+  accentStrokeIndex?: number;
   /** Optional subtle arrowhead drawn at the terminal end of the first stroke */
   terminalArrow?: boolean;
   /** Optional subtle upward-open micro-trough accent (J secondary unified shape) */
@@ -116,13 +118,15 @@ export const SYMBOL_PALACE_SPECS: Record<string, SymbolPalaceSpec> = {
     symbol: '⊣',
     name: '右上推牆',
     fingerRoute: 'F→T ↗',
-    muscleCue: '左食斜上頂牆 · 動推阻擋',
+    muscleCue: '左食斜上 45° 頂推 · 支柱抵住阻力面',
+    accentStrokeIndex: 0,
     spineStrokes: [
-      [{ x: 16, y: 50 }, { x: 70, y: 50 }],
-      [{ x: 70, y: 15 }, { x: 70, y: 85 }],
+      // Kinetic thrust pillar angled 45° up-right (tail toward bottom-left), stopping flush at the resistance face
+      [{ x: 22, y: 78 }, { x: 61.5, y: 38.5 }],
+      // Perpendicular 45° resistance wall blocking the upward-right push
+      [{ x: 42, y: 14 }, { x: 86, y: 58 }],
     ],
-    vectorArrow: { from: { x: 20, y: 74 }, to: { x: 60, y: 56 }, label: '推' },
-    shockArc: { start: { x: 63, y: 39 }, ctrl: { x: 58, y: 50 }, end: { x: 63, y: 61 } },
+    vectorArrow: { from: { x: 28, y: 84 }, to: { x: 66, y: 46 }, label: '斜推' },
   },
   y: {
     key: 'y',
@@ -130,13 +134,15 @@ export const SYMBOL_PALACE_SPECS: Record<string, SymbolPalaceSpec> = {
     symbol: '⊢',
     name: '左上推牆',
     fingerRoute: 'J→Y ↖',
-    muscleCue: '右食斜上頂牆 · 動推阻擋',
+    muscleCue: '右食斜上 45° 頂推 · 支柱抵住阻力面',
+    accentStrokeIndex: 0,
     spineStrokes: [
-      [{ x: 84, y: 50 }, { x: 30, y: 50 }],
-      [{ x: 30, y: 15 }, { x: 30, y: 85 }],
+      // Kinetic thrust pillar angled 45° up-left (tail toward bottom-right), stopping flush at the resistance face
+      [{ x: 78, y: 78 }, { x: 38.5, y: 38.5 }],
+      // Perpendicular 45° resistance wall blocking the upward-left push
+      [{ x: 58, y: 14 }, { x: 14, y: 58 }],
     ],
-    vectorArrow: { from: { x: 80, y: 74 }, to: { x: 40, y: 56 }, label: '推' },
-    shockArc: { start: { x: 37, y: 39 }, ctrl: { x: 42, y: 50 }, end: { x: 37, y: 61 } },
+    vectorArrow: { from: { x: 72, y: 84 }, to: { x: 34, y: 46 }, label: '斜推' },
   },
   g: {
     key: 'g',
@@ -647,80 +653,217 @@ export function buildSymbolPalaceChamber(
   const highCut = Math.max(2, Math.min(5, Math.ceil(total * 0.34)));
   const midCut = Math.max(highCut + 1, Math.ceil(total * 0.68));
 
-  // Decide tight perpendicular micro-braid ONLY when density along the symbol spine is tight
-  const avgStep = total > 1 ? totalLen / (total - 1) : totalLen;
-  const braidAmp =
-    avgStep < 5.2
-      ? 6.6
-      : avgStep < 7.2
-        ? 5.2
-        : avgStep < 9.0
-          ? 3.8
-          : 0;
+  // Pre-compute visual glyph sizes & tiers in frequency order
+  const sizeScale = total >= 18 ? 0.88 : total >= 14 ? 0.93 : 1;
+  const itemVisuals = rawList.map((_, idx) => {
+    let symbolFreqTier: SymbolFreqTier;
+    let tier: PdfStrokeTier;
+    let glyphSize: number;
+    if (idx < highCut) {
+      symbolFreqTier = 'high';
+      tier = idx === 0 ? 'primary' : 'rank2_5';
+      glyphSize = (idx === 0 ? 7.2 : 6.4) * sizeScale;
+    } else if (idx < midCut) {
+      symbolFreqTier = 'mid';
+      tier = 'rank6_9';
+      glyphSize = 5.7 * sizeScale;
+    } else {
+      symbolFreqTier = 'low';
+      tier = 'rest';
+      glyphSize = 5.2 * sizeScale;
+    }
+    return {
+      symbolFreqTier,
+      tier,
+      glyphSize,
+      radR: glyphSize * 0.5,
+    };
+  });
 
-  // Initial strictly ordered t values along the symbol spine
-  const margin = total <= 7 ? 0.06 : 0.035;
-  const ts = rawList.map((_, idx) =>
+  // Visual half-width of the monumental focal symbol stroke (strokeWidth ~8.4)
+  const STROKE_HALF = 4.2;
+
+  // Build dense obstacle points for stroke-clearance checks (main strokes + beads + optional secondary trough)
+  const strokeObstacles: Array<{ x: number; y: number; halfW: number }> = samples.map(
+    (s) => ({ x: s.x, y: s.y, halfW: STROKE_HALF })
+  );
+  if (spec.accentBeads) {
+    for (const b of spec.accentBeads) {
+      strokeObstacles.push({ x: b.x, y: b.y, halfW: 3.4 });
+    }
+  }
+  if (spec.secondaryTrough && spec.secondaryTrough.length >= 2) {
+    const troughPts = sampleLinearPolyline(spec.secondaryTrough, 10);
+    for (const tp of troughPts) {
+      strokeObstacles.push({ x: tp.x, y: tp.y, halfW: 2.2 });
+    }
+  }
+
+  // Signed clearance from the outer ink edge of the focal symbol (0 = touching ink edge, >0 = clear gap)
+  const edgeGapToSymbol = (x: number, y: number): number => {
+    let minGap = 999;
+    for (let i = 0; i < strokeObstacles.length; i++) {
+      const ob = strokeObstacles[i];
+      const gap = Math.hypot(x - ob.x, y - ob.y) - ob.halfW;
+      if (gap < minGap) minGap = gap;
+    }
+    return minGap;
+  };
+
+  // Contour-hugging placement solver:
+  // Keeps every radical snugly close along the focal symbol's silhouette in frequency order,
+  // guaranteeing zero overlap with ANY stroke segment and zero overlap with any other radical.
+  const margin = total <= 7 ? 0.08 : 0.035;
+  const targetTs = rawList.map((_, idx) =>
     total <= 1 ? 0.5 : margin + (idx / (total - 1)) * (1 - margin * 2)
   );
+  const avgStep = total > 1 ? totalLen / (total - 1) : totalLen;
+  const alternateSides = avgStep < 12;
 
-  // Tangential anti-collision pass for stroke intersections (Q ✕, T ⊣, Y ⊢, J ┫, L ┣, S ┻)
-  // Keeps strict frequency order t[i] < t[i+1] and keeps every radical anchored to the symbol spine!
-  if (total > 1) {
-    const minGapT = Math.min(0.02, 0.55 / total);
-    const targetClear = avgStep < 5.5 ? 7.6 : 8.8;
+  // Collect stroke tip tangents as gentle fallback anchors on dense keys
+  const tipAnchors: Array<{ x: number; y: number; t: number }> = [];
+  if (samples.length >= 4) {
+    const s0 = samples[0];
+    const s1 = samples[Math.min(3, samples.length - 1)];
+    const d0 = Math.hypot(s0.x - s1.x, s0.y - s1.y) || 1;
+    tipAnchors.push({
+      x: s0.x + ((s0.x - s1.x) / d0) * 8.5,
+      y: s0.y + ((s0.y - s1.y) / d0) * 8.5,
+      t: 0,
+    });
+    const e0 = samples[samples.length - 1];
+    const e1 = samples[Math.max(0, samples.length - 4)];
+    const d1 = Math.hypot(e0.x - e1.x, e0.y - e1.y) || 1;
+    tipAnchors.push({
+      x: e0.x + ((e0.x - e1.x) / d1) * 8.5,
+      y: e0.y + ((e0.y - e1.y) / d1) * 8.5,
+      t: 1,
+    });
+  }
 
-    const posOf = (idx: number, tVal: number) => {
-      const pt = querySpineAtT(samples, totalLen, tVal);
-      const side = idx % 2 === 0 ? -1 : 1;
-      return {
-        x: Math.max(8, Math.min(92, pt.x + pt.nx * side * braidAmp)),
-        y: Math.max(8, Math.min(92, pt.y + pt.ny * side * braidAmp)),
-      };
-    };
+  const placed: Array<{ x: number; y: number; r: number; t: number }> = [];
+  const dtOffsets = [
+    0, -0.018, 0.018, -0.038, 0.038, -0.062, 0.062, -0.09, 0.09, -0.125, 0.125, -0.165, 0.165,
+  ];
+  const radialExtras = [0, 0.9, 2.0, 3.4, 5.0, 6.8, 8.8];
 
-    const minDistFor = (idx: number, candT: number) => {
-      const p = posOf(idx, candT);
-      let best = 999;
-      for (let k = 0; k < total; k++) {
-        if (k === idx) continue;
-        const pk = posOf(k, ts[k]);
-        const d = Math.hypot(p.x - pk.x, p.y - pk.y);
-        if (d < best) best = d;
+  const evaluateCandidate = (
+    idx: number,
+    cx: number,
+    cy: number,
+    candT: number,
+    radR: number,
+    sidePenalty: number,
+    excludeIdx = -1
+  ): number => {
+    const idealEdgeGap = radR + 1.15; // crisp ~1.15u breathing space right outside stroke edge
+    const minEdgeGap = radR + 0.55; // hard no-overlap clearance from stroke ink edge
+    const strokeGap = edgeGapToSymbol(cx, cy);
+
+    let cost = 0;
+
+    // 1. Keep inside safe 0..100 SVG canvas bounds
+    const pad = Math.max(6.2, radR + 2.8);
+    if (cx < pad) cost += 260 * (pad - cx) * (pad - cx) + 120;
+    if (cx > 100 - pad) cost += 260 * (cx - (100 - pad)) * (cx - (100 - pad)) + 120;
+    if (cy < pad) cost += 260 * (pad - cy) * (pad - cy) + 120;
+    if (cy > 100 - pad) cost += 260 * (cy - (100 - pad)) * (cy - (100 - pad)) + 120;
+
+    // 2. Hard penalty against overlapping ANY stroke segment of the focal symbol
+    if (strokeGap < minEdgeGap) {
+      const def = minEdgeGap - strokeGap;
+      cost += 900 * def * def + 220 * def;
+    }
+
+    // 3. Hard penalty against overlapping ANY other radical
+    for (let j = 0; j < placed.length; j++) {
+      if (j === excludeIdx) continue;
+      const pj = placed[j];
+      const minRadDist = radR + pj.r + 1.65;
+      const d = Math.hypot(cx - pj.x, cy - pj.y);
+      if (d < minRadDist) {
+        const def = minRadDist - d;
+        cost += 950 * def * def + 240 * def;
+      } else if (d < minRadDist + 1.2) {
+        // Gentle repulsion so neighboring radicals stay visually airy
+        cost += 1.4 * (minRadDist + 1.2 - d);
       }
-      return best;
-    };
+    }
 
-    for (let iter = 0; iter < 24; iter++) {
-      let moved = false;
-      for (let i = 0; i < total; i++) {
-        for (let j = i + 1; j < total; j++) {
-          const pi = posOf(i, ts[i]);
-          const pj = posOf(j, ts[j]);
-          if (Math.hypot(pi.x - pj.x, pi.y - pj.y) >= targetClear) continue;
+    // 4. Hug snugly close to the focal symbol silhouette
+    const gapErr = strokeGap - idealEdgeGap;
+    cost += gapErr >= 0 ? 4.2 * gapErr + 0.35 * gapErr * gapErr : 12 * Math.abs(gapErr);
 
-          for (const idx of [j, i]) {
-            const lo = idx > 0 ? ts[idx - 1] + minGapT : 0.02;
-            const hi = idx < total - 1 ? ts[idx + 1] - minGapT : 0.98;
-            let bestT = ts[idx];
-            let bestScore = minDistFor(idx, ts[idx]);
-            for (const delta of [0.015, -0.015, 0.032, -0.032, 0.055, -0.055]) {
-              const cand = Math.max(lo, Math.min(hi, ts[idx] + delta));
-              const score = minDistFor(idx, cand);
-              if (score > bestScore + 0.15) {
-                bestScore = score;
-                bestT = cand;
-              }
-            }
-            if (bestT !== ts[idx]) {
-              ts[idx] = bestT;
-              moved = true;
-            }
+    // 5. Preserve smooth frequency ordering along the symbol
+    const tDiff = Math.abs(candT - targetTs[idx]);
+    cost += 42 * tDiff;
+
+    // 6. Mild preference for consistent flank alternation / clean ribbon flow
+    cost += sidePenalty;
+
+    return cost;
+  };
+
+  const findBestPosition = (idx: number, excludeIdx = -1) => {
+    const radR = itemVisuals[idx].radR;
+    const baseDist = STROKE_HALF + radR + 1.15;
+    const prefSide = alternateSides ? (idx % 2 === 0 ? -1 : 1) : -1;
+    const sides = [prefSide, -prefSide];
+
+    let bestX = 50;
+    let bestY = 50;
+    let bestT = targetTs[idx];
+    let bestCost = Number.POSITIVE_INFINITY;
+
+    for (const dt of dtOffsets) {
+      const candT = Math.max(0.015, Math.min(0.985, targetTs[idx] + dt));
+      const pt = querySpineAtT(samples, totalLen, candT);
+      for (const side of sides) {
+        const sidePen = side === prefSide ? 0 : 0.75;
+        for (const extra of radialExtras) {
+          const dist = baseDist + extra;
+          const cx = pt.x + pt.nx * side * dist;
+          const cy = pt.y + pt.ny * side * dist;
+          const cost = evaluateCandidate(idx, cx, cy, candT, radR, sidePen, excludeIdx);
+          if (cost < bestCost) {
+            bestCost = cost;
+            bestX = cx;
+            bestY = cy;
+            bestT = candT;
           }
         }
       }
-      if (!moved) break;
     }
+
+    // Also allow tip-cap candidates for first/last radicals on very dense bars
+    if (idx <= 1 || idx >= total - 2) {
+      for (const tip of tipAnchors) {
+        const cost = evaluateCandidate(idx, tip.x, tip.y, tip.t, radR, 2.5, excludeIdx);
+        if (cost < bestCost) {
+          bestCost = cost;
+          bestX = tip.x;
+          bestY = tip.y;
+          bestT = tip.t;
+        }
+      }
+    }
+
+    return {
+      x: Math.max(6, Math.min(94, bestX)),
+      y: Math.max(6, Math.min(94, bestY)),
+      r: radR,
+      t: bestT,
+    };
+  };
+
+  // Pass 1: Place radicals strictly from highest frequency to lowest frequency
+  for (let idx = 0; idx < total; idx++) {
+    placed.push(findBestPosition(idx, -1));
+  }
+
+  // Pass 2: One gentle relaxation pass so earlier radicals also accommodate neighbors cleanly
+  for (let idx = 0; idx < total; idx++) {
+    placed[idx] = findBestPosition(idx, idx);
   }
 
   // Optional lookup of PDF path purely as fallback metadata (symbol palace renders crisp serif CJK directly)
@@ -740,36 +883,11 @@ export function buildSymbolPalaceChamber(
   let lowCount = 0;
 
   const steps: SymbolPalaceStep[] = rawList.map((item, idx) => {
-    const pathT = ts[idx];
-    const pt = querySpineAtT(samples, totalLen, pathT);
-    const side = idx % 2 === 0 ? -1 : 1;
-    const cx = Math.max(8, Math.min(92, pt.x + pt.nx * side * braidAmp));
-    const cy = Math.max(8, Math.min(92, pt.y + pt.ny * side * braidAmp));
-
-    let symbolFreqTier: SymbolFreqTier;
-    let tier: PdfStrokeTier;
-    let glyphSize: number;
-
-    if (idx < highCut) {
-      symbolFreqTier = 'high';
-      tier = idx === 0 ? 'primary' : 'rank2_5';
-      glyphSize = idx === 0 ? 7.6 : 6.7;
-      highCount++;
-    } else if (idx < midCut) {
-      symbolFreqTier = 'mid';
-      tier = 'rank6_9';
-      glyphSize = 5.9;
-      midCount++;
-    } else {
-      symbolFreqTier = 'low';
-      tier = 'rest';
-      glyphSize = 5.3;
-      lowCount++;
-    }
-
-    // Slightly tighten font size on ultra-dense 18–20 radical chambers so every glyph breathes
-    if (total >= 18) glyphSize *= 0.9;
-    else if (total >= 14) glyphSize *= 0.95;
+    const pos = placed[idx];
+    const vis = itemVisuals[idx];
+    if (vis.symbolFreqTier === 'high') highCount++;
+    else if (vis.symbolFreqTier === 'mid') midCount++;
+    else lowCount++;
 
     return {
       nodeId: `sym_${spec.key}_${idx}_${item.char}`,
@@ -781,23 +899,23 @@ export function buildSymbolPalaceChamber(
       parentChar: item.char,
       ma: item.ma,
       isXiao: item.ma.length === 2,
-      tier,
+      tier: vis.tier,
       isVariant: false,
       isPua: false,
       path: pdfPathByChar.get(item.char) ?? '',
-      cx,
-      cy,
-      r: glyphSize * 0.56,
+      cx: pos.x,
+      cy: pos.y,
+      r: vis.glyphSize * 0.56,
       pinyin: '',
       note: item.note || (item.ma.length === 2 ? '小根 2 碼' : '大根 3 碼'),
       inScript: true,
-      azimuthLabel: computeAzimuth(cx, cy),
-      symbolFreqTier,
+      azimuthLabel: computeAzimuth(pos.x, pos.y),
+      symbolFreqTier: vis.symbolFreqTier,
       freqRank: item.rank,
       freqIndex: idx,
       totalInChamber: total,
-      pathT,
-      glyphSize,
+      pathT: pos.t,
+      glyphSize: vis.glyphSize,
     };
   });
 

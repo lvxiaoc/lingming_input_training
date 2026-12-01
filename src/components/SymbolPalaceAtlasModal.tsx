@@ -40,7 +40,7 @@ export const SymbolPalaceAtlasModal: React.FC<SymbolPalaceAtlasModalProps> = ({
 }) => {
   const t = useUiText();
   const [showCodes, setShowCodes] = useState<boolean>(false);
-  const [showFingerVector, setShowFingerVector] = useState<boolean>(true);
+  const [showFingerVector, setShowFingerVector] = useState<boolean>(false);
   const [printUrls, setPrintUrls] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
