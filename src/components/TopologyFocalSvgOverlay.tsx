@@ -189,17 +189,50 @@ export function resolveCloudStepFocal(
   return resolved;
 }
 
+const convergenceFocalCache = new WeakMap<CornerConvergenceData, ResolvedCloudFocal>();
+
+/**
+ * Builds a ResolvedCloudFocal directly from an already-computed CornerConvergenceData
+ * (used by TopologyMuscleTrainer's 实字捕形 mode to project the exact key focal shape
+ * directly onto the highlighted radical strokes inside the compound Hanzi).
+ */
+export function buildResolvedFocalFromConvergence(
+  convergence: CornerConvergenceData
+): ResolvedCloudFocal {
+  const cached = convergenceFocalCache.get(convergence);
+  if (cached) return cached;
+
+  const fullPts: Array<{ x: number; y: number }> = [];
+  for (const s of convergence.fullStrokes) {
+    for (const p of s.points) fullPts.push({ x: p.x, y: p.y });
+  }
+  const fullBBox = computePointsBBox(fullPts);
+  const focalBBox = computePointsBBox(collectFocalPoints(convergence));
+
+  const resolved: ResolvedCloudFocal = {
+    convergence,
+    isExactRadicalMatch: true,
+    fullBBox,
+    focalBBox,
+  };
+  convergenceFocalCache.set(convergence, resolved);
+  return resolved;
+}
+
 /**
  * Computes the normalized [0..1] screen-space bounding box of the highlighted
  * radical strokes inside a MakeMeAHanzi 1024x1024 glyph (transformed via
  * `translate(0 900) scale(1 -1)`).
+ * When `tight` is true (e.g. full-stage X-ray Hanzi canvas), preserves exact thin/wide
+ * radical proportions instead of expanding to a 0.36 minimum for tiny cloud glyphs.
  */
 export function computeHighlightedRadicalNormRect(
   charKey: string,
   strokes: string[],
-  highlightIndices: number[]
+  highlightIndices: number[],
+  tight = false
 ): NormRect {
-  const cacheKey = `${charKey}|${highlightIndices.join(',')}`;
+  const cacheKey = `${charKey}|${highlightIndices.join(',')}|${tight ? 'tight' : 'cloud'}`;
   const cached = makeMeAHanziBBoxCache.get(cacheKey);
   if (cached) return cached;
 
@@ -240,9 +273,10 @@ export function computeHighlightedRadicalNormRect(
   } else {
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
-    // Ensure thin horizontal/vertical radicals keep enough visual room for the tiny focal mark
-    const w = Math.max(0.36, Math.min(0.92, (maxX - minX) * 1.06));
-    const h = Math.max(0.36, Math.min(0.92, (maxY - minY) * 1.06));
+    const minDim = tight ? 0.14 : 0.36;
+    const padFactor = tight ? 1.0 : 1.06;
+    const w = Math.max(minDim, Math.min(0.94, (maxX - minX) * padFactor));
+    const h = Math.max(minDim, Math.min(0.94, (maxY - minY) * padFactor));
     rect = {
       x: Math.max(0.02, Math.min(0.98 - w, cx - w / 2)),
       y: Math.max(0.02, Math.min(0.98 - h, cy - h / 2)),
@@ -461,3 +495,89 @@ export const TopologyFocalSvgOverlay: React.FC<TopologyFocalSvgOverlayProps> = (
     </g>
   );
 };
+
+interface TopologyFocalMaskShapesProps {
+  focal: ResolvedCloudFocal;
+  targetRect: NormRect;
+  strokeWidth: number;
+}
+
+/**
+ * Pure white mask geometry projected onto a real Hanzi radical's tight bounding box.
+ * Used inside an SVG <mask> to seamlessly dye ONLY the actual MakeMeAHanzi brush-stroke
+ * pixels inside the topological focal zone — zero floating overlay lines, zero halo cuts,
+ * 100% flush with the original font glyph geometry.
+ */
+export const TopologyFocalMaskShapes: React.FC<TopologyFocalMaskShapesProps> = ({
+  focal,
+  targetRect,
+  strokeWidth,
+}) => {
+  const { convergence, fullBBox } = focal;
+
+  const mapPoint = (px: number, py: number): { x: number; y: number } => {
+    const u = (px - fullBBox.x) / Math.max(0.001, fullBBox.w);
+    const v = (py - fullBBox.y) / Math.max(0.001, fullBBox.h);
+    return {
+      x: targetRect.x + u * targetRect.w,
+      y: targetRect.y + v * targetRect.h,
+    };
+  };
+
+  const armPaths = convergence.cornerArms
+    .filter((arm) => arm.points.length >= 2)
+    .map((arm) => {
+      const mapped = arm.points.map((pt) => mapPoint(pt.x, pt.y));
+      return mapped
+        .map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${pt.x.toFixed(2)} ${pt.y.toFixed(2)}`)
+        .join(' ');
+    });
+
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      {armPaths.map((d, idx) => (
+        <path
+          key={`mask_arm_${idx}`}
+          d={d}
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth={strokeWidth}
+        />
+      ))}
+
+      {convergence.targetMode === 'point_corner' && (() => {
+        const v = mapPoint(convergence.cornerVertex.x, convergence.cornerVertex.y);
+        return <circle cx={v.x} cy={v.y} r={strokeWidth * 0.62} fill="#FFFFFF" />;
+      })()}
+
+      {convergence.accentBeads?.map((bead, idx) => {
+        const b = mapPoint(bead.x, bead.y);
+        return (
+          <circle
+            key={`mask_bead_${idx}`}
+            cx={b.x}
+            cy={b.y}
+            r={strokeWidth * 0.72}
+            fill="#FFFFFF"
+          />
+        );
+      })}
+
+      {convergence.flickTip && (() => {
+        const f = mapPoint(convergence.flickTip.from.x, convergence.flickTip.from.y);
+        const to = mapPoint(convergence.flickTip.to.x, convergence.flickTip.to.y);
+        return (
+          <line
+            x1={f.x}
+            y1={f.y}
+            x2={to.x}
+            y2={to.y}
+            stroke="#FFFFFF"
+            strokeWidth={strokeWidth * 0.9}
+          />
+        );
+      })()}
+    </g>
+  );
+};
+

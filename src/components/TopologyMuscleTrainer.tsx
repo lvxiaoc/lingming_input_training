@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +26,11 @@ import {
   X,
 } from 'lucide-react';
 import { TopologyCloudPdfModal } from './TopologyCloudPdfModal';
+import {
+  buildResolvedFocalFromConvergence,
+  computeHighlightedRadicalNormRect,
+  TopologyFocalMaskShapes,
+} from './TopologyFocalSvgOverlay';
 import { AliceStrikeEvent, BlurredKeyboardBackdrop } from './BlurredKeyboardBackdrop';
 import { TrainingShellMode, UnifiedTrainingNav } from './UnifiedTrainingNav';
 import { LINGMING_SCHEME, ShapeCodeScheme } from '../data/schemes';
@@ -201,6 +206,9 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   onSwitchTrainingMode,
 }) => {
   const isWash = themeMode === 'wash';
+  const svgUid = useId().replace(/:/g, '');
+  const focalMaskId = `xray_focal_mask_${svgUid}`;
+  const focalBlurId = `xray_focal_blur_${svgUid}`;
 
   const [focusKey, setFocusKey] = useState<string>(() =>
     TWENTY_KEY_MORPH_BY_KEY.has(initialKey.toLowerCase()) ? initialKey.toLowerCase() : 'h'
@@ -212,6 +220,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   const [groupPresetId, setGroupPresetId] = useState<TopologyGroupPresetId>(initialGroupPresetId);
   const [keyScope, setKeyScope] = useState<TopologyKeyScope>('full');
   const [showTactileDeck, setShowTactileDeck] = useState<boolean>(true);
+  const [showInCharFocal, setShowInCharFocal] = useState<boolean>(true);
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [customModalOpen, setCustomModalOpen] = useState<boolean>(false);
@@ -1560,6 +1569,40 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
     [carrier?.highlightIndices]
   );
 
+  const inCharFocal = useMemo(
+    () => (activeItem ? buildResolvedFocalFromConvergence(activeItem.convergence) : null),
+    [activeItem]
+  );
+
+  const inCharTargetRect = useMemo(() => {
+    if (!hasVectorCarrier || !carrier?.strokes) return null;
+    const norm = computeHighlightedRadicalNormRect(
+      carrier.char,
+      carrier.strokes,
+      carrier.highlightIndices,
+      true
+    );
+    return {
+      x: norm.x * 1024,
+      y: norm.y * 1024,
+      w: norm.w * 1024,
+      h: norm.h * 1024,
+    };
+  }, [hasVectorCarrier, carrier]);
+
+  const isInCharFocalIgnited =
+    typedCode.length >= 1 || hintRevealed || errorFlash || Boolean(stageAnim);
+  const shouldRenderInCharFocal =
+    visualMode === 'hanzi_xray' &&
+    Boolean(inCharFocal && inCharTargetRect) &&
+    (showInCharFocal || isInCharFocalIgnited);
+  const inCharMaskStrokeWidth = inCharTargetRect
+    ? Math.max(
+        64,
+        Math.min(108, Math.round(Math.max(inCharTargetRect.w, inCharTargetRect.h) * 0.175))
+      ) + (isInCharFocalIgnited ? 12 : 0)
+    : 82;
+
   // Writing-flow look-ahead window: 3 previous + current + 4 upcoming radicals
   const ribbonWindow = useMemo(() => {
     const start = Math.max(0, activeIdx - 3);
@@ -1795,6 +1838,27 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
                           }`}
                         >
                           {keyScope === 'full' ? '全码 · 声韵' : '单键大码'}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                          <ScanSearch className="w-3.5 h-3.5 text-[var(--dojo-crimson)]" />
+                          <span>实字字内焦形</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setShowInCharFocal((v) => !v);
+                          }}
+                          className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                            showInCharFocal
+                              ? 'bg-[var(--dojo-crimson-wash)] border-[var(--dojo-crimson)]/45 text-[var(--dojo-crimson-text)]'
+                              : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                          }`}
+                        >
+                          {showInCharFocal ? '已开启' : '按需显露'}
                         </button>
                       </div>
 
@@ -2220,7 +2284,57 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
                 {morphDirection === 'converge' ? '收敛 · 字根→共形' : '扩张 · 共形→字根'}
               </span>
               <span aria-hidden="true">·</span>
-              {showCueLine ? (
+              {visualMode === 'hanzi_xray' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      synth.playClick();
+                      setShowInCharFocal((v) => !v);
+                    }}
+                    title="切换直接在实字字根笔画上叠加红色拓扑焦形"
+                    className={`inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      showInCharFocal
+                        ? 'font-medium text-[var(--dojo-crimson-text)]'
+                        : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
+                    }`}
+                  >
+                    {showInCharFocal ? (
+                      <Eye className="w-3 h-3" />
+                    ) : (
+                      <EyeOff className="w-3 h-3" />
+                    )}
+                    <span>{showInCharFocal ? '字内焦形·显' : '字内焦形·隐'}</span>
+                  </button>
+                  {showCueLine ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{activeItem.convergence.shapeLabel}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono-tabular">
+                        {activeItem.spec.homeKey}→{activeItem.spec.key.toUpperCase()}{' '}
+                        {activeItem.motor.arrowSymbol}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setStageAnim(null);
+                          setHintRevealed(true);
+                          setReplayNonce((n) => n + 1);
+                        }}
+                        className="text-[var(--dojo-text-muted)] hover:text-[var(--dojo-crimson-text)] underline underline-offset-4 cursor-pointer"
+                      >
+                        提示键位 (Tab)
+                      </button>
+                    </>
+                  )}
+                </>
+              ) : showCueLine ? (
                 <>
                   <span>{activeItem.convergence.shapeLabel}</span>
                   <span aria-hidden="true">·</span>
@@ -2326,10 +2440,42 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
                   {hasVectorCarrier && carrier?.strokes ? (
                     <svg
                       viewBox="0 0 1024 1024"
-                      className="w-[74%] h-[74%] relative z-10"
+                      className="w-[74%] h-[74%] relative z-10 overflow-visible"
                       role="img"
                       aria-label={`实字 ${carrier.char} 中识别字根`}
                     >
+                      {shouldRenderInCharFocal && inCharFocal && inCharTargetRect && (
+                        <defs>
+                          <filter
+                            id={focalBlurId}
+                            x="-18%"
+                            y="-18%"
+                            width="136%"
+                            height="136%"
+                          >
+                            <feGaussianBlur stdDeviation="11" />
+                          </filter>
+                          <mask
+                            id={focalMaskId}
+                            maskUnits="userSpaceOnUse"
+                            x="0"
+                            y="0"
+                            width="1024"
+                            height="1024"
+                          >
+                            <rect x="0" y="0" width="1024" height="1024" fill="#000000" />
+                            <g filter={`url(#${focalBlurId})`}>
+                              <TopologyFocalMaskShapes
+                                focal={inCharFocal}
+                                targetRect={inCharTargetRect}
+                                strokeWidth={inCharMaskStrokeWidth}
+                              />
+                            </g>
+                          </mask>
+                        </defs>
+                      )}
+
+                      {/* Layer 1 & 2: Muted context strokes + crisp native-ink target radical strokes */}
                       <g transform="translate(0 900) scale(1 -1)">
                         {carrier.strokes.map((d, idx) => {
                           const isTarget =
@@ -2354,7 +2500,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
                               key={`rad_${idx}`}
                               d={d}
                               fill={
-                                errorFlash || hintRevealed
+                                errorFlash || typedCode.length >= 2
                                   ? activeVermilion
                                   : isWash
                                     ? '#151412'
@@ -2366,6 +2512,33 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
                           );
                         })}
                       </g>
+
+                      {/* Layer 3: Seamless in-stroke cinnabar ink dye clipped strictly inside the real font paths */}
+                      {shouldRenderInCharFocal &&
+                        inCharFocal &&
+                        inCharTargetRect &&
+                        !errorFlash &&
+                        typedCode.length < 2 && (
+                          <g mask={`url(#${focalMaskId})`} className="pointer-events-none">
+                            <g transform="translate(0 900) scale(1 -1)">
+                              {carrier.strokes.map((d, idx) => {
+                                const isTarget =
+                                  carrierHighlightSet.size === 0 ||
+                                  carrierHighlightSet.has(idx);
+                                if (!isTarget) return null;
+                                return (
+                                  <path
+                                    key={`focal_dye_${idx}`}
+                                    d={d}
+                                    fill={activeVermilion}
+                                    fillOpacity={isInCharFocalIgnited ? 1 : 0.94}
+                                    shapeRendering="geometricPrecision"
+                                  />
+                                );
+                              })}
+                            </g>
+                          </g>
+                        )}
                     </svg>
                   ) : (
                     <span className="relative z-10 font-display text-[164px] font-bold leading-none text-[var(--dojo-text-bright)]">
@@ -2373,7 +2546,7 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
                     </span>
                   )}
 
-                  {hintRevealed && (
+                  {!hasVectorCarrier && hintRevealed && (
                     <div className="absolute right-3 bottom-3 z-20 rounded-xl border border-[var(--dojo-crimson)]/40 bg-[var(--dojo-surface)]/92 p-1 shadow-md">
                       <FocalStampBadge item={activeItem} isWash={isWash} size={76} />
                     </div>
