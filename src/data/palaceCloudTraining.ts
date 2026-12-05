@@ -180,9 +180,12 @@ const VARIANT_RADICAL_ALIASES: Record<string, string[]> = {
   '糸': ['糹'],
   '釒': ['金'],
   '金': ['釒'],
+  '夂': ['夊'],
+  '夊': ['夂'],
 };
 
 // Exact 1-to-1 Lingming PUA radical codepoints used inside HUANGTING_CHAR_MAP
+// Mapped only when stroke count and shape genuinely correspond to the canonical Unicode radical
 const HUANGTING_PUA_TO_RADICAL: Record<string, string> = {
   '\uF606': '钅',
   '\uF6A4': '饣',
@@ -194,6 +197,27 @@ const HUANGTING_PUA_TO_RADICAL: Record<string, string> = {
   '\uF823': '阝',
   '\uF783': '衤',
   '\uF708': '冫',
+  '\uF58C': '冊',
+  '\uF888': '糸',
+  '\uF605': '手',
+  '\uF516': '止',
+  '\uF697': '月',
+  '\uF6A1': '勹',
+  '\uF686': '勹',
+  '\uF684': '儿',
+  '\uF683': '匕',
+  '\uF501': '卜',
+  '\uF485': '丂',
+  '\uF821': '卩',
+  '\uF747': '羊',
+  '\uF705': '高',
+  '\uF701': '亦',
+  '\uF632': '甶',
+  '\uF690': '卯',
+  '\uF8A0': '亅',
+  '\uF8A3': '亅',
+  '\uF8C1': '亅',
+  '\uF8C3': '亅',
 };
 
 // Characters where \uF708 in HUANGTING_CHAR_MAP is NOT the left 2-dot ice radical 冫
@@ -206,7 +230,7 @@ const RADICAL_STROKE_RANGES: Record<string, [number, number]> = {
   '亻': [2, 2], '入': [2, 2], '几': [2, 2], '力': [2, 2], '刀': [2, 2], '又': [2, 2], '了': [2, 2], '七': [2, 2],
   '九': [2, 2], '乃': [2, 2], '匕': [2, 2], '丁': [2, 2], '冖': [2, 2], '冫': [2, 2], '讠': [2, 2], '阝': [2, 2],
   '卩': [2, 2], '厶': [2, 2], '丷': [2, 2], '⺀': [2, 2], '丄': [2, 2], '丅': [2, 2], 'マ': [2, 2], '龴': [2, 2],
-  '凵': [2, 2], '冂': [2, 2], '勹': [2, 2],
+  '凵': [2, 2], '冂': [2, 2], '勹': [2, 2], '儿': [2, 2], '丂': [2, 2], '〢': [2, 2],
   '三': [3, 3], '干': [3, 3], '工': [3, 3], '土': [3, 3], '士': [3, 3], '寸': [3, 3], '大': [3, 3], '尢': [3, 3],
   '小': [3, 3], '⺌': [3, 3], '⺍': [3, 3], '口': [3, 3], '囗': [3, 3], '山': [3, 3], '巾': [3, 3], '广': [3, 3],
   '弓': [3, 3], '己': [3, 3], '已': [3, 3], '子': [3, 3], '女': [3, 3], '飞': [3, 3], '马': [3, 3], '幺': [3, 3],
@@ -215,7 +239,7 @@ const RADICAL_STROKE_RANGES: Record<string, [number, number]> = {
   '叉': [3, 3], '乡': [3, 3], '及': [3, 3], '屮': [3, 3], '彐': [3, 3], '彑': [3, 3], '廾': [3, 3], '艹': [3, 4],
   '扌': [3, 3], '氵': [3, 3], '忄': [3, 3], '犭': [3, 3], '饣': [3, 3], '纟': [3, 3], '辶': [3, 4], '廴': [2, 3],
   '丬': [3, 3], '巛': [3, 3], '丸': [3, 3], '万': [3, 3], '上': [3, 3], '下': [3, 3], '丈': [3, 3], '与': [3, 3],
-  '个': [3, 3], '丫': [3, 3], '于': [3, 3], '亏': [3, 3], '丌': [3, 3], '宀': [3, 3],
+  '个': [3, 3], '丫': [3, 3], '于': [3, 3], '亏': [3, 3], '丌': [3, 3], '宀': [3, 3], '夂': [3, 3], '夊': [3, 3],
   '王': [4, 4], '天': [4, 4], '夫': [4, 4], '无': [4, 4], '开': [4, 4], '木': [4, 4], '支': [4, 4], '犬': [4, 4],
   '太': [4, 4], '尤': [4, 4], '车': [4, 4], '戈': [4, 4], '比': [4, 4], '瓦': [4, 4], '止': [4, 4], '日': [4, 4],
   '曰': [4, 4], '中': [4, 4], '贝': [4, 4], '见': [4, 4], '父': [4, 4], '牛': [4, 4], '手': [4, 4], '毛': [4, 4],
@@ -236,7 +260,7 @@ const RADICAL_STROKE_RANGES: Record<string, [number, number]> = {
   '必': [5, 5], '永': [5, 5], '司': [5, 5], '尼': [5, 5], '民': [5, 5], '出': [5, 5], '皮': [5, 5], '发': [5, 5],
   '圣': [5, 5], '对': [5, 5], '台': [5, 5], '矛': [5, 5], '幼': [5, 5], '丝': [5, 5], '钅': [5, 5], '衤': [5, 5],
   '石': [5, 5], '矢': [5, 5], '穴': [5, 5], '皿': [5, 5], '氺': [5, 5], '巨': [4, 5], '占': [5, 5], '古': [5, 5],
-  '令': [5, 5], '母': [5, 5], '册': [5, 5], '冊': [5, 5], '戋': [5, 5], '疒': [5, 5], '癶': [5, 5],
+  '令': [5, 5], '母': [5, 5], '册': [5, 5], '冊': [5, 5], '戋': [5, 5], '疒': [5, 5], '癶': [5, 5], '卯': [5, 5],
   '竹': [6, 6], '米': [6, 6], '羊': [6, 6], '羽': [6, 6], '老': [6, 6], '而': [6, 6], '耳': [6, 6], '臣': [6, 6],
   '自': [6, 6], '至': [6, 6], '臼': [6, 6], '舌': [6, 6], '舟': [6, 6], '色': [6, 6], '虫': [6, 6], '血': [6, 6],
   '行': [6, 6], '衣': [6, 6], '西': [6, 6], '覀': [6, 6], '页': [6, 6], '齐': [6, 6], '交': [6, 6], '亦': [6, 6],
@@ -245,7 +269,7 @@ const RADICAL_STROKE_RANGES: Record<string, [number, number]> = {
   '因': [6, 6], '团': [6, 6], '寺': [6, 6], '百': [6, 6], '有': [6, 6], '成': [6, 6], '死': [6, 6], '此': [6, 6],
   '岁': [6, 6], '师': [6, 6], '年': [6, 6], '并': [6, 6], '延': [6, 6], '异': [6, 6], '式': [6, 6], '当': [6, 6],
   '早': [6, 6], '旨': [6, 6], '旬': [6, 6], '肉': [6, 6], '各': [6, 6], '名': [6, 6], '多': [6, 6], '州': [6, 6],
-  '艮': [6, 6], '糸': [6, 6], '缶': [6, 6], '耒': [6, 6], '聿': [6, 6], '虍': [6, 6], '襾': [6, 6],
+  '艮': [6, 6], '糸': [6, 6], '缶': [6, 6], '耒': [6, 6], '聿': [6, 6], '虍': [6, 6], '襾': [6, 6], '甶': [5, 6],
   '辰': [7, 7], '里': [7, 7], '言': [7, 7], '貝': [7, 7], '見': [7, 7], '車': [7, 7], '足': [7, 7], '身': [7, 7],
   '辛': [7, 7], '走': [7, 7], '赤': [7, 7], '豆': [7, 7], '豕': [7, 7], '豸': [7, 7], '谷': [7, 7], '角': [7, 7],
   '酉': [7, 7], '釆': [7, 7], '麦': [7, 7], '卤': [7, 7], '邑': [7, 7], '金': [8, 8], '長': [8, 8], '門': [8, 8],
@@ -265,24 +289,31 @@ function isValidHighlightStrokeCount(radical: string, strokeCount: number): bool
   return strokeCount >= range[0] && strokeCount <= range[1];
 }
 
-// Enclosing or canopy radicals whose bounding box legitimately wraps around inner components
+// Enclosing, canopy, or single-stem piercing radicals whose bounding box legitimately overlaps inner components
 const ENCLOSING_RADICALS = new Set<string>([
   '囗', '門', '门', '匚', '冂', '广', '厂', '尸', '户', '戶', '疒', '虍', '麻', '气',
   '辶', '廴', '戈', '弋', '戊', '勹', '几', '风', '風', '走', '鬼', '髟', '毛', '虎',
   '巾', '山', '凵', '鬥', '行', '衣', '雨', '宀', '穴', '竹', '艹', '冖', '𠂇', '癶', '九', '肀',
+  '亅', '丨', '\uF605', '\uF63A', '\uF516', '\uF8A0', '\uF8A3', '\uF8C1', '\uF8C3', '\uF6A1', '\uF421',
 ]);
 
-// Known corrupted / visually-approximated (char|radical) slots in HUANGTING_CHAR_MAP
-// where sequential stroke slicing does not match the actual radical glyph (e.g. 谨/謹 堇≠革, 體/髓 Trad 骨 10 strokes)
+// Known corrupted / visually-approximated (char|radical) slots in HUANGTING_CHAR_MAP & XRAY
+// where sequential stroke slicing does not match the actual radical glyph (e.g. 棄|未, 谨/謹|革, 衡|鱼)
 const CORRUPTED_HUANGTING_PAIRS = new Set<string>([
-  '謹|革', '谨|革', '體|骨', '體|曲', '髓|骨', '虛|丱', '藏|爿', '藏|臣', '藏|戈', '臟|臣', '臟|戈',
-  '幽|山', '幽|幺', '極|了', '蘭|木', '陳|木', '陳|日', '東|木', '東|日', '棟|木', '棟|日',
-  '歃|千', '歃|臼', '乘|禾', '乘|丬', '夷|大', '夷|弓', '銜|金', '銜|亍', '衡|亍', '術|木',
+  '謹|革', '谨|革', '謹|二', '谨|二', '體|骨', '體|曲', '醴|曲', '髓|骨', '虛|丱',
+  '藏|爿', '藏|臣', '藏|戈', '臟|臣', '臟|戈', '幽|山', '幽|幺', '極|了',
+  '蘭|木', '陳|木', '陳|日', '東|木', '東|日', '棟|木', '棟|日',
+  '歃|千', '歃|臼', '乘|禾', '乘|丬', '夷|大', '夷|弓', '銜|金', '銜|亍', '衡|亍', '衡|鱼', '衡|人', '術|木',
   '坐|人', '坐|土', '座|人', '座|土', '俠|大', '俠|人', '侠|夫', '侠|丷', '垂|千', '畢|日',
-  '聽|耳', '聽|王', '豐|丰', '貴|口', '贵|口', '遺|口', '遗|口', '匱|口', '匮|口', '域|口',
-  '義|戈', '數|口', '喪|十', '丧|十', '劍|钅', '剑|钅', '鬱|木', '鬱|缶', '鬱|彡', '寒|八', '塞|八',
-  '漱|木', '漱|口', '賴|木', '賴|口', '赖|木', '赖|口', '整|木', '整|口', '重|千', '重|里', '動|千', '動|里',
-  '衝|彳', '衝|千', '衝|里', '衝|亍', '帶|卌', '無|卌', '滯|卌', '舞|卌',
+  '聽|耳', '聽|王', '豐|丰', '豐|山', '貴|口', '贵|口', '遺|口', '遗|口', '匱|口', '匮|口', '域|口',
+  '義|戈', '數|口', '數|十', '喪|十', '丧|十', '劍|钅', '剑|钅', '应|钅',
+  '鬱|木', '鬱|缶', '鬱|彡', '寒|八', '塞|八', '漱|木', '漱|口', '賴|木', '賴|口', '赖|木', '赖|口',
+  '整|木', '整|口', '重|千', '重|里', '動|千', '動|里', '衝|彳', '衝|千', '衝|里', '衝|亍',
+  '帶|卌', '無|卌', '滯|卌', '舞|卌',
+  '棄|未', '棄|艹', '煉|木', '煉|囗', '煉|丷', '官|尸', '官|\uF800', '丹|亠', '梁|八',
+  '炼|七', '炼|八', '东|七', '陈|七', '栋|七', '書|土', '晝|土', '顏|文', '顏|厂',
+  '脑|文', '段|亻', '段|三', '临|〢', '臨|〢',
+  '舆|\uF63A', '與|丄', '年|\uF48B', '義|\uF747', '琴|\uF8A3', '微|\uF643', '為|\uF69D', '偿|\uF570', '際|\uF698',
 ]);
 
 interface StrokeBox {
@@ -636,6 +667,7 @@ function getCarrierIndex(): CarrierBucket {
     const ht = resolveHuangtingCharInfo(entry.char, userOverrides);
     const fullCode = ht?.code || '';
     for (const t of entry.targets) {
+      if (CORRUPTED_HUANGTING_PAIRS.has(`${entry.char}|${t.radical}`)) continue;
       if (!isValidHighlightStrokeCount(t.radical, t.strokeIndices.length)) continue;
       pushCarrier(
         bucket,
@@ -675,9 +707,12 @@ function getCarrierIndex(): CarrierBucket {
       : indicesBySlot.map(() => null);
 
     info.roots.forEach((rawRad, slotIdx) => {
+      // Skip corrupted ⺗ slots in HUANGTING_CHAR_MAP (misused for 勿/易 slant strokes, not 心)
+      if (rawRad === '⺗') return;
       const mappedPua = HUANGTING_PUA_TO_RADICAL[rawRad];
       if (mappedPua === '冫' && PUA_ICE_EXCLUDE_CHARS.has(ch)) return;
       const rad = mappedPua ?? rawRad;
+      if (CORRUPTED_HUANGTING_PAIRS.has(`${ch}|${rawRad}`)) return;
       if (CORRUPTED_HUANGTING_PAIRS.has(`${ch}|${rad}`)) return;
 
       const highlightIndices = indicesBySlot[slotIdx] ?? [];
@@ -688,31 +723,36 @@ function getCarrierIndex(): CarrierBucket {
         // Gate 2: Reject non-enclosing slots whose strokes heavily overlap another non-enclosing slot
         // (catches interleaved stroke-order slicing bugs like 谨/革, 幽/幺, 歃/臼, 東/木+日)
         const myBox = slotBoxes[slotIdx];
-        if (myBox && !ENCLOSING_RADICALS.has(rad)) {
+        if (myBox && !ENCLOSING_RADICALS.has(rawRad) && !ENCLOSING_RADICALS.has(rad)) {
           for (let j = 0; j < slotBoxes.length; j++) {
             if (j === slotIdx || !slotBoxes[j]) continue;
             const otherRaw = info.roots[j];
             const otherRad = HUANGTING_PUA_TO_RADICAL[otherRaw] ?? otherRaw;
-            if (ENCLOSING_RADICALS.has(otherRad)) continue;
+            if (ENCLOSING_RADICALS.has(otherRaw) || ENCLOSING_RADICALS.has(otherRad)) continue;
             if (computeBoxOverlapRatio(myBox, slotBoxes[j]!) >= 0.42) return;
           }
         }
       }
-      pushCarrier(
-        bucket,
-        rad,
-        {
-          char: ch,
-          matchedRadical: rad,
-          isVariantMatch: false,
-          isVerifiedXray: false,
-          strokes: info.strokes,
-          highlightIndices,
-          script,
-          fullCode: info.code,
-        },
-        seenPerKey
-      );
+      const carrierItem: VariantHanziCarrier = {
+        char: ch,
+        matchedRadical: rad,
+        isVariantMatch: false,
+        isVerifiedXray: false,
+        strokes: info.strokes,
+        highlightIndices,
+        script,
+        fullCode: info.code,
+      };
+      pushCarrier(bucket, rad, carrierItem, seenPerKey);
+      // Also index exact Lingming PUA codepoint so PUA nodes in 萬象變根 directly match their exact variant Hanzi
+      if (mappedPua && rawRad !== mappedPua) {
+        pushCarrier(
+          bucket,
+          rawRad,
+          { ...carrierItem, matchedRadical: rawRad },
+          seenPerKey
+        );
+      }
     });
   }
 
@@ -805,16 +845,17 @@ export function getCarriersForCloudStep(
     }
   };
 
-  // Priority 1: Direct match on node's displayed form (captures direct variant glyphs like 艹, 扌, 氵, 灬)
+  // Priority 1: Direct match on node's displayed form (including exact Lingming PUA variant glyphs
+  // indexed directly from HUANGTING_CHAR_MAP, like →篇/遍/倫, →看/拜, →是/從, →清/精/素)
+  appendFromKey(step.char, step.isVariant);
   if (!step.isPua) {
-    appendFromKey(step.char, step.isVariant);
     const directAliases = VARIANT_RADICAL_ALIASES[step.char];
     if (directAliases) {
       for (const a of directAliases) appendFromKey(a, true);
     }
   }
 
-  // Priority 2: Bridge via canonical parentChar (captures PUA & merged variants like 龴→又, ⻍→辶, →又)
+  // Priority 2: Bridge via canonical parentChar (captures PUA & merged variants like 龴→又, ⻍→辶, →冊)
   if (step.parentChar) {
     appendFromKey(step.parentChar, step.isVariant || step.parentChar !== step.char);
     const parentAliases = VARIANT_RADICAL_ALIASES[step.parentChar];
@@ -823,47 +864,44 @@ export function getCarriersForCloudStep(
     }
   }
 
-  // Priority 3: Only bridge to same-code sibling radicals for standard radicals or
-  // genuine variant/cross-script PUA nodes — NEVER for independent PUA glyphs with
-  // their own distinct shape/reading (so e.g. s_5  [se] doesn't show "也" carriers
-  // and w_16  [wo] doesn't show "辶" carriers).
-  const allowSiblingCodeBridge =
-    !step.isPua ||
-    Boolean(step.parentChar) ||
-    step.pinyin.includes('歸併') ||
-    step.pinyin.includes('對應繁體') ||
-    step.pinyin.includes('對應簡體');
-  const inScriptSoFar = collected.filter((c) => matchesScript(c.script, scriptMode)).length;
-  if (allowSiblingCodeBridge && inScriptSoFar < 3) {
-    const chamber = LINGMING_CHAMBER_BY_KEY[chamberKey.toLowerCase()];
-    if (chamber) {
-      for (const cl of chamber.clusters) {
-        for (const r of cl.radicals) {
-          if (r.ma === step.ma) {
-            appendFromKey(r.char, true);
-            const sibAliases = VARIANT_RADICAL_ALIASES[r.char];
-            if (sibAliases) {
-              for (const a of sibAliases) appendFromKey(a, true);
-            }
-          }
-        }
-      }
-    }
-  }
-
   // Strictly enforce scriptMode: never leak Traditional-only Hanzi into 'simp' mode or Simplified-only Hanzi into 'trad' mode
   const scriptFiltered = collected.filter((c) => matchesScript(c.script, scriptMode));
   const pool = scriptMode === 'both' ? collected : scriptFiltered;
 
-  // Prefer multi-stroke compound Hanzi with full MakeMeAHanzi X-Ray highlightIndices
+  const isPartialVectorCompound = (c: VariantHanziCarrier): boolean =>
+    Boolean(
+      c.strokes &&
+        c.strokes.length > 0 &&
+        c.highlightIndices.length > 0 &&
+        c.highlightIndices.length < c.strokes.length &&
+        c.char !== step.char &&
+        c.char !== step.parentChar
+    );
+
+  // Prefer genuine partial-stroke-highlighted compound Hanzi (direct PUA match & verified X-Ray first)
   return [...pool].sort((a, b) => {
-    const aCompound = a.char !== step.char && a.char !== step.parentChar ? 1 : 0;
-    const bCompound = b.char !== step.char && b.char !== step.parentChar ? 1 : 0;
-    if (aCompound !== bCompound) return bCompound - aCompound;
+    const aPartial = isPartialVectorCompound(a) ? 1 : 0;
+    const bPartial = isPartialVectorCompound(b) ? 1 : 0;
+    if (aPartial !== bPartial) return bPartial - aPartial;
+
+    // For PUA nodes, strongly prefer exact PUA-matched variant carriers over generic parent fallback
+    if (step.isPua) {
+      const aDirectPua = a.matchedRadical === step.char ? 1 : 0;
+      const bDirectPua = b.matchedRadical === step.char ? 1 : 0;
+      if (aDirectPua !== bDirectPua) return bDirectPua - aDirectPua;
+    }
+
+    const aVerified = a.isVerifiedXray && a.strokes && a.highlightIndices.length > 0 ? 1 : 0;
+    const bVerified = b.isVerifiedXray && b.strokes && b.highlightIndices.length > 0 ? 1 : 0;
+    if (aVerified !== bVerified) return bVerified - aVerified;
 
     const aXray = a.strokes && a.highlightIndices.length > 0 ? 1 : 0;
     const bXray = b.strokes && b.highlightIndices.length > 0 ? 1 : 0;
     if (aXray !== bXray) return bXray - aXray;
+
+    const aCompound = a.char !== step.char && a.char !== step.parentChar ? 1 : 0;
+    const bCompound = b.char !== step.char && b.char !== step.parentChar ? 1 : 0;
+    if (aCompound !== bCompound) return bCompound - aCompound;
 
     const aHasStrokes = a.strokes && a.strokes.length > 0 ? 1 : 0;
     const bHasStrokes = b.strokes && b.strokes.length > 0 ? 1 : 0;
@@ -873,18 +911,46 @@ export function getCarriersForCloudStep(
 
 function pickRandomFromTopPool(
   candidates: VariantHanziCarrier[],
-  avoidChars: Set<string>
+  avoidChars: Set<string>,
+  requirePartialVector = false,
+  preferredDirectRadical?: string
 ): VariantHanziCarrier | null {
   if (candidates.length === 0) return null;
-  // Prefer Tier 1 verified X-Ray compound carriers exclusively when >= 3 exist; otherwise combine with vetted Tier 2 X-Ray
-  const verifiedXray = candidates.filter(
-    (c) => c.isVerifiedXray && c.strokes && c.highlightIndices.length > 0
+  const partialVector = candidates.filter(
+    (c) =>
+      c.strokes &&
+      c.strokes.length > 0 &&
+      c.highlightIndices.length > 0 &&
+      c.highlightIndices.length < c.strokes.length
   );
-  const withXray =
-    verifiedXray.length >= 3
-      ? verifiedXray
-      : candidates.filter((c) => c.strokes && c.highlightIndices.length > 0);
-  const topPool = withXray.length > 0 ? withXray : candidates;
+
+  let topPool: VariantHanziCarrier[];
+  if (requirePartialVector) {
+    if (partialVector.length === 0) return null;
+    if (preferredDirectRadical) {
+      const directPartial = partialVector.filter((c) => c.matchedRadical === preferredDirectRadical);
+      if (directPartial.length > 0) {
+        topPool = directPartial;
+      } else {
+        const verifiedPartial = partialVector.filter((c) => c.isVerifiedXray);
+        topPool = verifiedPartial.length >= 3 ? verifiedPartial : partialVector;
+      }
+    } else {
+      const verifiedPartial = partialVector.filter((c) => c.isVerifiedXray);
+      topPool = verifiedPartial.length >= 3 ? verifiedPartial : partialVector;
+    }
+  } else {
+    // Prefer Tier 1 verified X-Ray compound carriers exclusively when >= 3 exist; otherwise combine with vetted Tier 2 X-Ray
+    const verifiedXray = candidates.filter(
+      (c) => c.isVerifiedXray && c.strokes && c.highlightIndices.length > 0
+    );
+    const withXray =
+      verifiedXray.length >= 3
+        ? verifiedXray
+        : candidates.filter((c) => c.strokes && c.highlightIndices.length > 0);
+    topPool = withXray.length > 0 ? withXray : candidates;
+  }
+
   const freshPool = topPool.filter((c) => !avoidChars.has(c.char));
   const finalPool = freshPool.length > 0 ? freshPool : topPool;
   const idx = Math.floor(Math.random() * finalPool.length);
@@ -905,13 +971,20 @@ export function sampleEnhancedCloudCarriers(
       result[step.nodeId] = null;
       continue;
     }
-    const candidates = getCarriersForCloudStep(step, chamberKey, scriptMode);
+    const candidates = getCarriersForCloudStep(step, chamberKey, scriptMode).filter(
+      (c) => c.char !== step.char && c.char !== step.parentChar
+    );
     const prevChar = avoidPrevious?.[step.nodeId]?.char;
     const avoid = new Set<string>(usedInCloud);
     if (prevChar && candidates.length > 1) {
       avoid.add(prevChar);
     }
-    const picked = pickRandomFromTopPool(candidates, avoid);
+    const picked = pickRandomFromTopPool(
+      candidates,
+      avoid,
+      true,
+      step.isPua ? step.char : undefined
+    );
     result[step.nodeId] = picked;
     if (picked) {
       usedInCloud.add(picked.char);

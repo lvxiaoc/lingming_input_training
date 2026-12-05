@@ -390,12 +390,19 @@ export const PalaceCloudTrainer: React.FC<PalaceCloudTrainerProps> = ({
     (step: CloudWalkStep) => {
       synth.playClick();
       const stepKey = step.chamberKey || renderKey;
-      const candidates = getCarriersForCloudStep(step, stepKey, scriptMode);
+      const candidates = getCarriersForCloudStep(step, stepKey, scriptMode).filter(
+        (c) =>
+          c.char !== step.char &&
+          c.char !== step.parentChar &&
+          c.strokes &&
+          c.strokes.length > 0 &&
+          c.highlightIndices.length > 0 &&
+          c.highlightIndices.length < c.strokes.length
+      );
       if (candidates.length <= 1) return;
       const curChar = renderCarriers[step.nodeId]?.char;
       const filtered = candidates.filter((c) => c.char !== curChar);
-      const withXray = filtered.filter((c) => c.strokes && c.highlightIndices.length > 0);
-      const pool = withXray.length > 0 ? withXray : filtered;
+      const pool = filtered.length > 0 ? filtered : candidates;
       const pick = pool[Math.floor(Math.random() * pool.length)];
       if (!pick) return;
 
