@@ -23,6 +23,8 @@ import {
   Feather,
   Shapes,
   SlidersHorizontal,
+  Hand,
+  Box,
   X,
 } from 'lucide-react';
 import {
@@ -95,6 +97,10 @@ import { CalligraphyTopologyStudio } from './components/CalligraphyTopologyStudi
 import { TwentyKeyTopologyTheater } from './components/TwentyKeyTopologyTheater';
 import { TopologyMuscleTrainer } from './components/TopologyMuscleTrainer';
 import { TopologicalJourneyPalace } from './components/TopologicalJourneyPalace';
+import { PalmGestureDojo } from './components/PalmGestureDojo';
+import { Hand3DStudio } from './components/Hand3DStudio';
+import { PeripheralPalmKeyboard } from './components/PeripheralPalmKeyboard';
+import type { GhostHandMode } from './components/GhostHandOverlay';
 import type { PalaceCloudTrainMode, PalaceWalkOrder } from './data/palaceCloudTraining';
 import type { TopologyDrillOrder, TopologyGroupPresetId } from './data/topologyMuscleTraining';
 import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
@@ -117,6 +123,8 @@ type GameState =
   | 'TWENTY_KEY_THEATER'
   | 'TOPOLOGY_TRAINER'
   | 'TOPOLOGICAL_PALACE'
+  | 'PALM_GESTURE'
+  | 'HAND_3D_STUDIO'
   | 'PLAYING'
   | 'PAUSED'
   | 'ROUND_SUMMARY'
@@ -192,6 +200,40 @@ export default function App() {
       return 'fade';
     }
   });
+  const [ghostHandMode, setGhostHandMode] = useState<GhostHandMode>(() => {
+    try {
+      const v = localStorage.getItem('inkkey_ghost_hand_mode');
+      return v === 'guide' || v === 'reactive' ? v : 'off';
+    } catch {
+      return 'off';
+    }
+  });
+  const [blankKeycaps, setBlankKeycaps] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('inkkey_blank_keycaps') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const handleSetGhostHandMode = useCallback((next: GhostHandMode) => {
+    setGhostHandMode(next);
+    try {
+      localStorage.setItem('inkkey_ghost_hand_mode', next);
+    } catch {
+      // Ignore
+    }
+  }, []);
+  const handleToggleBlankKeycaps = useCallback(() => {
+    setBlankKeycaps((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('inkkey_blank_keycaps', String(next));
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  }, []);
   const [muted, setMuted] = useState<boolean>(() => synth.isMuted());
   const [speechEnabled, setSpeechEnabled] = useState<boolean>(() => speech.isEnabled());
   const [reflexSettingsOpen, setReflexSettingsOpen] = useState<boolean>(false);
@@ -510,7 +552,9 @@ export default function App() {
 
   const toggleLayoutMode = () => {
     synth.playClick();
-    setLayoutMode((prev) => (prev === 'depth' ? 'split' : 'depth'));
+    setLayoutMode((prev) =>
+      prev === 'depth' ? 'palm' : prev === 'palm' ? 'split' : 'depth'
+    );
   };
 
   const openPalaceCloud = useCallback(
@@ -631,6 +675,10 @@ export default function App() {
         );
       } else if (targetMode === 'topology_muscle') {
         setGameState('TOPOLOGY_TRAINER');
+      } else if (targetMode === 'palm_gesture') {
+        setGameState('PALM_GESTURE');
+      } else if (targetMode === 'hand_3d') {
+        setGameState('HAND_3D_STUDIO');
       } else if (targetMode === 'decomposition') {
         setSubDojoReturnTo('TITLE_MENU');
         setGameState('DECOMPOSITION_LAB');
@@ -876,9 +924,11 @@ export default function App() {
       ) as HTMLElement | null;
       const targetX = stageRect.width * 0.5;
       const targetY =
-        layoutMode === 'depth'
-          ? stageRect.height * depthMetrics.centerYRatio + depthMetrics.glyphYOffset
-          : stageRect.height * 0.48 - 16;
+        layoutMode === 'palm'
+          ? stageRect.height * 0.34
+          : layoutMode === 'depth'
+            ? stageRect.height * depthMetrics.centerYRatio + depthMetrics.glyphYOffset
+            : stageRect.height * 0.48 - 16;
 
       if (keyEl) {
         const keyRect = keyEl.getBoundingClientRect();
@@ -1393,7 +1443,7 @@ export default function App() {
                         <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
@@ -1403,10 +1453,10 @@ export default function App() {
                             setTopoGroupPresetId('mother_20');
                             setGameState('TOPOLOGY_TRAINER');
                           }}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Sparkles className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
-                          <span>{t('20 鍵母形速熱')}</span>
+                          <span>{t('母形速熱')}</span>
                         </button>
 
                         <button
@@ -1418,10 +1468,34 @@ export default function App() {
                             setTopoGroupPresetId('all_20_core');
                             setGameState('TOPOLOGY_TRAINER');
                           }}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Flame className="w-3.5 h-3.5 text-[var(--dojo-crimson-text)] shrink-0" />
-                          <span>{t('全 20 鍵跨跳')}</span>
+                          <span>{t('20鍵跨跳')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setGameState('PALM_GESTURE');
+                          }}
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-pine)]/45 bg-[var(--dojo-pine-wash)] hover:brightness-105 text-[var(--dojo-pine-text)] transition-all whitespace-nowrap cursor-pointer"
+                        >
+                          <Hand className="w-3.5 h-3.5 shrink-0" />
+                          <span>{t('靈手仿動')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setGameState('HAND_3D_STUDIO');
+                          }}
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-ochre)]/50 bg-[var(--dojo-ochre)]/12 hover:brightness-110 text-[var(--dojo-ochre)] transition-all whitespace-nowrap cursor-pointer"
+                        >
+                          <Box className="w-3.5 h-3.5 shrink-0" />
+                          <span>{t('3D 掌影')}</span>
                         </button>
                       </div>
                     </div>
@@ -1820,6 +1894,40 @@ export default function App() {
         />
       )}
 
+      {/* ==================== TRANSLUCENT GHOST-HAND PALM GESTURE DOJO ==================== */}
+      {gameState === 'PALM_GESTURE' && (
+        <PalmGestureDojo
+          scheme={activeScheme}
+          mastery={mastery}
+          scriptMode={scriptMode}
+          onChangeScriptMode={(next) => handleChangeScriptMode(next)}
+          themeMode={themeMode}
+          onChangeThemeMode={handleChangeThemeMode}
+          muted={muted}
+          onToggleMute={toggleMute}
+          speechEnabled={speechEnabled}
+          onToggleSpeech={toggleSpeech}
+          onBackToHome={() => setGameState('TITLE_MENU')}
+          onSwitchTrainingMode={handleSwitchTrainingMode}
+        />
+      )}
+
+      {/* ==================== 3D HAND MOVEMENT STUDIO ==================== */}
+      {gameState === 'HAND_3D_STUDIO' && (
+        <Hand3DStudio
+          scriptMode={scriptMode}
+          onChangeScriptMode={(next) => handleChangeScriptMode(next)}
+          themeMode={themeMode}
+          onChangeThemeMode={handleChangeThemeMode}
+          muted={muted}
+          onToggleMute={toggleMute}
+          speechEnabled={speechEnabled}
+          onToggleSpeech={toggleSpeech}
+          onBackToHome={() => setGameState('TITLE_MENU')}
+          onSwitchTrainingMode={handleSwitchTrainingMode}
+        />
+      )}
+
       {/* ==================== ACTIVE PLAY SHELL ==================== */}
       {gameState !== 'TITLE_MENU' &&
         gameState !== 'DECOMPOSITION_LAB' &&
@@ -1832,7 +1940,9 @@ export default function App() {
         gameState !== 'CALLIGRAPHY_TOPOLOGY' &&
         gameState !== 'TWENTY_KEY_THEATER' &&
         gameState !== 'TOPOLOGY_TRAINER' &&
-        gameState !== 'TOPOLOGICAL_PALACE' && (
+        gameState !== 'TOPOLOGICAL_PALACE' &&
+        gameState !== 'PALM_GESTURE' &&
+        gameState !== 'HAND_3D_STUDIO' && (
         <div className="relative z-10 w-full h-full flex flex-col">
           {/* Unified Top Navigation Bar + Quiet Telemetry & Practical Controls */}
           <header className="shrink-0 h-12 px-4 sm:px-6 bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 wash:backdrop-blur-sm border-b border-[var(--dojo-border)] flex items-center justify-between gap-2.5 z-30">
@@ -1879,8 +1989,35 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right: Unified Minimal Controls (Pull-Focus + Settings Popover + Theme + Speech + Mute + Pause) */}
+            {/* Right: Unified Minimal Controls (Ghost-Hand + Pull-Focus + Settings Popover + Theme + Speech + Mute + Pause) */}
             <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  synth.playClick();
+                  if (layoutMode !== 'palm') {
+                    setLayoutMode('palm');
+                    if (ghostHandMode === 'off') {
+                      handleSetGhostHandMode('guide');
+                    }
+                  } else {
+                    setLayoutMode('depth');
+                    handleSetGhostHandMode('off');
+                  }
+                }}
+                title={t('切換掌影余光鍵盤模式（視線停在上方字形，以余光模仿底部雙手掌動）')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                  layoutMode === 'palm' || ghostHandMode !== 'off'
+                    ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
+                    : 'bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text-bright)]'
+                }`}
+              >
+                <Hand className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">
+                  {t(layoutMode === 'palm' ? '掌影開' : '掌影')}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setHintPulseTick((n) => n + 1)}
@@ -1930,19 +2067,94 @@ export default function App() {
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-col gap-1.5">
                         <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
                           <Layers className="w-3.5 h-3.5 text-[#3B7CC4] wash:text-[#181817]" />
                           <span>{t('鍵盤呈現方式')}</span>
                         </span>
-                        <button
-                          type="button"
-                          onClick={toggleLayoutMode}
-                          className="px-2.5 py-1 text-[11px] font-medium rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] cursor-pointer"
-                        >
-                          {t(layoutMode === 'depth' ? 'Alice 景深' : '上下分區')}
-                        </button>
+                        <div className="grid grid-cols-3 p-0.5 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)]">
+                          {(
+                            [
+                              { id: 'palm', label: '掌影余光' },
+                              { id: 'depth', label: 'Alice 景深' },
+                              { id: 'split', label: '上下分區' },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                synth.playClick();
+                                setLayoutMode(opt.id);
+                                if (opt.id === 'palm' && ghostHandMode === 'off') {
+                                  handleSetGhostHandMode('guide');
+                                }
+                              }}
+                              className={`px-1.5 py-1 text-[11px] rounded cursor-pointer whitespace-nowrap ${
+                                layoutMode === opt.id
+                                  ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                                  : 'text-[var(--dojo-text-muted)]'
+                              }`}
+                            >
+                              {t(opt.label)}
+                            </button>
+                          ))}
+                        </div>
                       </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-[var(--dojo-text-sub)] inline-flex items-center gap-1.5">
+                          <Hand className="w-3.5 h-3.5 text-[var(--dojo-pine)]" />
+                          <span>{t('半透明手影提示')}</span>
+                        </span>
+                        <div className="inline-flex p-0.5 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)]">
+                          {(
+                            [
+                              { id: 'off', label: '關' },
+                              { id: 'guide', label: '掌動' },
+                              { id: 'reactive', label: '映手' },
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                synth.playClick();
+                                handleSetGhostHandMode(opt.id);
+                              }}
+                              className={`px-2 py-0.5 text-[11px] rounded cursor-pointer ${
+                                ghostHandMode === opt.id
+                                  ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                                  : 'text-[var(--dojo-text-muted)]'
+                              }`}
+                            >
+                              {t(opt.label)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {(layoutMode === 'palm' || ghostHandMode !== 'off') && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-[var(--dojo-text-sub)]">
+                            {t('鍵帽去字（純仿手勢）')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              synth.playClick();
+                              handleToggleBlankKeycaps();
+                            }}
+                            className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                              blankKeycaps
+                                ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
+                                : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                            }`}
+                          >
+                            {t(blankKeycaps ? '無字盲鍵' : '顯示鍵字')}
+                          </button>
+                        </div>
+                      )}
 
                       {activeScheme.isLingming && (
                         <div className="flex items-center justify-between gap-2">
@@ -2091,13 +2303,26 @@ export default function App() {
             data-next-key={target?.nextKey ?? ''}
             className="flex-1 min-h-0 relative overflow-hidden bg-[var(--dojo-canvas)] wash:bg-transparent"
           >
-            {/* Layer 0: Alice Split Keyboard backdrop */}
+            {/* Layer 0: Alice Split Keyboard backdrop OR Bottom-Center Peripheral Palm Keyboard */}
             {layoutMode === 'depth' && (
               <div className="absolute inset-0 z-10 wash-enter">
                 <BlurredKeyboardBackdrop
                   scheme={activeScheme}
                   target={target}
                   mastery={mastery}
+                  ghostHandMode={ghostHandMode}
+                  blankKeycaps={blankKeycaps}
+                />
+              </div>
+            )}
+
+            {layoutMode === 'palm' && (
+              <div className="absolute inset-0 z-10 wash-enter">
+                <PeripheralPalmKeyboard
+                  target={target}
+                  ghostHandMode={ghostHandMode === 'off' ? 'guide' : ghostHandMode}
+                  blankKeycaps={blankKeycaps}
+                  isWash={isWash}
                 />
               </div>
             )}
@@ -2109,11 +2334,23 @@ export default function App() {
                 className="pointer-events-none absolute left-1/2 z-[15] flex items-center justify-center will-change-transform"
                 style={{
                   top:
-                    layoutMode === 'depth'
-                      ? `calc(${depthMetrics.centerYRatio * 100}% + ${depthMetrics.glyphYOffset}px)`
-                      : 'calc(48% - 16px)',
-                  width: layoutMode === 'depth' ? `${depthMetrics.echoBoxSize}px` : '560px',
-                  height: layoutMode === 'depth' ? `${depthMetrics.echoBoxSize}px` : '560px',
+                    layoutMode === 'palm'
+                      ? '34%'
+                      : layoutMode === 'depth'
+                        ? `calc(${depthMetrics.centerYRatio * 100}% + ${depthMetrics.glyphYOffset}px)`
+                        : 'calc(48% - 16px)',
+                  width:
+                    layoutMode === 'palm'
+                      ? `${Math.min(360, depthMetrics.echoBoxSize)}px`
+                      : layoutMode === 'depth'
+                        ? `${depthMetrics.echoBoxSize}px`
+                        : '560px',
+                  height:
+                    layoutMode === 'palm'
+                      ? `${Math.min(360, depthMetrics.echoBoxSize)}px`
+                      : layoutMode === 'depth'
+                        ? `${depthMetrics.echoBoxSize}px`
+                        : '560px',
                   opacity: !showCloudEcho ? 0 : echoPose.settled ? 1 : cloudEchoMotion === 'keyzoom' ? 0.08 : 0,
                   filter: isWash
                     ? !showCloudEcho
@@ -2161,9 +2398,11 @@ export default function App() {
                 boxPx={
                   mode === 'arcade'
                     ? 340
-                    : layoutMode === 'depth'
-                      ? depthMetrics.echoBoxSize
-                      : 460
+                    : layoutMode === 'palm'
+                      ? Math.min(340, depthMetrics.echoBoxSize)
+                      : layoutMode === 'depth'
+                        ? depthMetrics.echoBoxSize
+                        : 460
                 }
                 className="absolute -translate-x-1/2 -translate-y-1/2 z-[16]"
                 style={
@@ -2175,9 +2414,11 @@ export default function App() {
                     : {
                         left: '50%',
                         top:
-                          layoutMode === 'depth'
-                            ? `calc(${depthMetrics.centerYRatio * 100}% + ${depthMetrics.glyphYOffset}px)`
-                            : 'calc(48% - 16px)',
+                          layoutMode === 'palm'
+                            ? '34%'
+                            : layoutMode === 'depth'
+                              ? `calc(${depthMetrics.centerYRatio * 100}% + ${depthMetrics.glyphYOffset}px)`
+                              : 'calc(48% - 16px)',
                       }
                 }
               />
@@ -2226,6 +2467,8 @@ export default function App() {
                 scheme={activeScheme}
                 target={target}
                 mastery={mastery}
+                ghostHandMode={ghostHandMode}
+                blankKeycaps={blankKeycaps}
                 onVirtualKey={(key) =>
                   setVirtualKeyEvent({ key, tick: performance.now() })
                 }
@@ -2248,7 +2491,13 @@ export default function App() {
           <div className="wash-enter w-full max-w-md max-h-[90vh] overflow-y-auto bg-[var(--dojo-surface)] wash:bg-[#F5F3EE]/96 border border-[var(--dojo-border)] rounded-xl p-6 shadow-2xl wash:shadow-[0_18px_50px_rgba(20,20,18,0.18)]">
             <h2 className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]">{t('暫停鍛煉')}</h2>
             <p className="text-xs text-[var(--dojo-text-sub)] mt-1">
-              {`${t(activeScheme.name)} · ${t(layoutMode === 'depth' ? '疊層景深（零掃視）' : '上下分區')}`}
+              {`${t(activeScheme.name)} · ${t(
+                layoutMode === 'palm'
+                  ? '掌影余光（底部仿動）'
+                  : layoutMode === 'depth'
+                    ? '疊層景深（零掃視）'
+                    : '上下分區'
+              )}`}
             </p>
 
             <div className="grid grid-cols-3 gap-3 my-5 py-4 border-y border-[var(--dojo-border)] text-center font-mono-tabular">

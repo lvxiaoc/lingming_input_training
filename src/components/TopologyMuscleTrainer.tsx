@@ -32,6 +32,7 @@ import {
   TopologyFocalMaskShapes,
 } from './TopologyFocalSvgOverlay';
 import { AliceStrikeEvent, BlurredKeyboardBackdrop } from './BlurredKeyboardBackdrop';
+import type { GhostHandMode } from './GhostHandOverlay';
 import { TrainingShellMode, UnifiedTrainingNav } from './UnifiedTrainingNav';
 import { LINGMING_SCHEME, ShapeCodeScheme } from '../data/schemes';
 import { SchemeMasteryStore } from '../engine/mastery';
@@ -220,6 +221,8 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
   const [groupPresetId, setGroupPresetId] = useState<TopologyGroupPresetId>(initialGroupPresetId);
   const [keyScope, setKeyScope] = useState<TopologyKeyScope>('full');
   const [showTactileDeck, setShowTactileDeck] = useState<boolean>(true);
+  const [ghostHandMode, setGhostHandMode] = useState<GhostHandMode>('off');
+  const [blankKeycaps, setBlankKeycaps] = useState<boolean>(false);
   const [showInCharFocal, setShowInCharFocal] = useState<boolean>(true);
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
@@ -1882,6 +1885,57 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
                           {showTactileDeck ? '已开启' : '已隐藏'}
                         </button>
                       </div>
+
+                      {showTactileDeck && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-[var(--dojo-text-sub)]">双翼半透明手影</span>
+                          <div className="inline-flex p-0.5 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)]">
+                            {(
+                              [
+                                { id: 'off', label: '关闭' },
+                                { id: 'guide', label: '掌动引导' },
+                                { id: 'reactive', label: '映手' },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                  synth.playClick();
+                                  setGhostHandMode(opt.id);
+                                }}
+                                className={`px-2 py-0.5 text-[11px] rounded cursor-pointer ${
+                                  ghostHandMode === opt.id
+                                    ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                                    : 'text-[var(--dojo-text-muted)]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {showTactileDeck && ghostHandMode !== 'off' && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-[var(--dojo-text-sub)]">无字盲键模式</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              synth.playClick();
+                              setBlankKeycaps((v) => !v);
+                            }}
+                            className={`px-2.5 py-1 text-[11px] font-medium rounded-md border cursor-pointer ${
+                              blankKeycaps
+                                ? 'bg-[var(--dojo-pine-wash)] border-[var(--dojo-pine)]/45 text-[var(--dojo-pine-text)]'
+                                : 'bg-[var(--dojo-surface-inset)] border-[var(--dojo-border)] text-[var(--dojo-text-sub)]'
+                            }`}
+                          >
+                            {blankKeycaps ? '纯手势隐藏键字' : '保留键位字母'}
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Tools & Reference Actions */}
@@ -2209,6 +2263,18 @@ export const TopologyMuscleTrainer: React.FC<TopologyMuscleTrainerProps> = ({
               hintKey={
                 hintRevealed || Boolean(missInfo)
                   ? targetCode[typedCode.length] ?? activeItem.key
+                  : null
+              }
+              ghostHandMode={ghostHandMode}
+              blankKeycaps={blankKeycaps}
+              explicitTargetKey={
+                ghostHandMode === 'guide'
+                  ? targetCode[typedCode.length] ?? activeItem.key
+                  : null
+              }
+              lookaheadKey={
+                ghostHandMode === 'guide'
+                  ? targetCode[typedCode.length + 1] ?? null
                   : null
               }
               compact

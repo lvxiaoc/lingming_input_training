@@ -25,7 +25,7 @@ import {
 } from '../utils/topologyBrushRenderer';
 
 export type GameMode = 'reflex' | 'arcade' | 'weakkey';
-export type LayoutMode = 'depth' | 'split';
+export type LayoutMode = 'depth' | 'split' | 'palm';
 
 export interface WeakEntryInfo {
   entry: GlyphEntry;
@@ -806,7 +806,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     s.activeUid = tile.uid;
     if (isWash && !coreGlyph) {
       const depthMetrics = getDepthFocusMetrics(s.width, s.height, propsRef.current.hideCodeHints);
-      const ey = propsRef.current.layoutMode === 'depth' ? s.height * depthMetrics.centerYRatio : tile.y;
+      const ey =
+        propsRef.current.layoutMode === 'palm'
+          ? s.height * 0.34
+          : propsRef.current.layoutMode === 'depth'
+            ? s.height * depthMetrics.centerYRatio
+            : tile.y;
       emitInkPlumes(s.width * 0.5, ey, 2, 72, 0.14, false);
     }
 
@@ -1162,26 +1167,32 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           propsRef.current.hideCodeHints
         );
         const py =
-          propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
-            ? s.height * depthMetricsNow.centerYRatio
-            : active.y;
+          propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'palm'
+            ? s.height * 0.34
+            : propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
+              ? s.height * depthMetricsNow.centerYRatio
+              : active.y;
         const isWash = propsRef.current.themeMode === 'wash';
         const dissolveSize =
-          propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
-            ? propsRef.current.scheme.isLingming
-              ? depthMetricsNow.glyphSize
-              : Math.max(48, Math.round(depthMetricsNow.glyphSize * 1.35))
-            : propsRef.current.mode !== 'arcade'
-              ? active.coreGlyph
-                ? 54
-                : 72
-              : 40;
+          propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'palm'
+            ? Math.max(46, Math.min(78, Math.round(Math.min(s.width, s.height) * 0.105)))
+            : propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
+              ? propsRef.current.scheme.isLingming
+                ? depthMetricsNow.glyphSize
+                : Math.max(48, Math.round(depthMetricsNow.glyphSize * 1.35))
+              : propsRef.current.mode !== 'arcade'
+                ? active.coreGlyph
+                  ? 54
+                  : 72
+                : 40;
         const dissolveYOff =
-          propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
-            ? depthMetricsNow.glyphYOffset
-            : propsRef.current.mode !== 'arcade'
-              ? -16
-              : -15;
+          propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'palm'
+            ? 0
+            : propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
+              ? depthMetricsNow.glyphYOffset
+              : propsRef.current.mode !== 'arcade'
+                ? -16
+                : -15;
         emitDissolveGlyph(
           active.entry.char,
           px,
@@ -1330,23 +1341,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           const isWash = propsRef.current.themeMode === 'wash';
           const dm = getDepthFocusMetrics(s.width, s.height, propsRef.current.hideCodeHints);
           const hitY =
-            propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
-              ? s.height * dm.centerYRatio
-              : active.y;
+            propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'palm'
+              ? s.height * 0.34
+              : propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
+                ? s.height * dm.centerYRatio
+                : active.y;
           const hitGlyphSize =
-            propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
-              ? propsRef.current.scheme.isLingming
-                ? dm.glyphSize
-                : Math.max(48, Math.round(dm.glyphSize * 1.35))
-              : propsRef.current.mode !== 'arcade'
-                ? 72
-                : 40;
+            propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'palm'
+              ? Math.max(46, Math.min(78, Math.round(Math.min(s.width, s.height) * 0.105)))
+              : propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
+                ? propsRef.current.scheme.isLingming
+                  ? dm.glyphSize
+                  : Math.max(48, Math.round(dm.glyphSize * 1.35))
+                : propsRef.current.mode !== 'arcade'
+                  ? 72
+                  : 40;
           const hitGlyphYOff =
-            propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
-              ? dm.glyphYOffset
-              : propsRef.current.mode !== 'arcade'
-                ? -16
-                : -15;
+            propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'palm'
+              ? 0
+              : propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
+                ? dm.glyphYOffset
+                : propsRef.current.mode !== 'arcade'
+                  ? -16
+                  : -15;
           const hitZoneId = propsRef.current.scheme.keyMap[expectedKey]?.zoneId;
           const hitZoneColor =
             propsRef.current.scheme.zones.find((z) => z.id === hitZoneId)?.color || '#D89B3C';
@@ -1393,9 +1410,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       const isWash = propsRef.current.themeMode === 'wash';
       const dm = getDepthFocusMetrics(s.width, s.height, propsRef.current.hideCodeHints);
       const errY =
-        propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
-          ? s.height * dm.centerYRatio
-          : active.y;
+        propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'palm'
+          ? s.height * 0.34
+          : propsRef.current.mode !== 'arcade' && propsRef.current.layoutMode === 'depth'
+            ? s.height * dm.centerYRatio
+            : active.y;
       emitInkRipples(active.x * s.width, errY, isWash ? '#141413' : '#F04E3E', isWash ? 2 : 1, 72, isWash);
       if (isWash) {
         emitInkPlumes(active.x * s.width, errY, 3, 62, 0.22, true);
@@ -1949,22 +1968,30 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             const shakeOff = tile.shake > 0.2 ? Math.sin(nowMs * 0.08) * tile.shake * 0.6 : 0;
             const cx = tile.x * s.width + shakeOff;
             const cy =
-              isFocusMode && curLayout === 'depth' ? s.height * depthMetrics.centerYRatio : tile.y;
+              isFocusMode && curLayout === 'palm'
+                ? s.height * 0.34
+                : isFocusMode && curLayout === 'depth'
+                  ? s.height * depthMetrics.centerYRatio
+                  : tile.y;
 
             const glyphSize =
-              isFocusMode && curLayout === 'depth'
-                ? curScheme.isLingming
-                  ? depthMetrics.glyphSize
-                  : Math.max(48, Math.round(depthMetrics.glyphSize * 1.35))
-                : isFocusMode
-                  ? 54
-                  : 40;
+              isFocusMode && curLayout === 'palm'
+                ? Math.max(46, Math.min(78, Math.round(Math.min(s.width, s.height) * 0.105)))
+                : isFocusMode && curLayout === 'depth'
+                  ? curScheme.isLingming
+                    ? depthMetrics.glyphSize
+                    : Math.max(48, Math.round(depthMetrics.glyphSize * 1.35))
+                  : isFocusMode
+                    ? 54
+                    : 40;
             const glyphY =
-              isFocusMode && curLayout === 'depth'
-                ? depthMetrics.glyphYOffset
-                : isFocusMode
-                  ? -16
-                  : -15;
+              isFocusMode && curLayout === 'palm'
+                ? 0
+                : isFocusMode && curLayout === 'depth'
+                  ? depthMetrics.glyphYOffset
+                  : isFocusMode
+                    ? -16
+                    : -15;
 
             const gm = masteryRef.current.glyphs[tile.entry.id];
             const glyphLevel = gm ? gm.level : 0;
@@ -2009,7 +2036,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               ctx.globalAlpha *= enterAlpha;
             }
 
-            if (curLayout === 'depth' && isFocusMode) {
+            if ((curLayout === 'depth' || curLayout === 'palm') && isFocusMode) {
               // Pure minimal sanctuary — soft ink-in-water tonal pool on strike/error (zero circle outlines)
               if (isWash && tile.flash > 0.04) {
                 const haloR = Math.max(42, Math.round(glyphSize * (1.36 - tile.flash * 0.2)));
@@ -2301,7 +2328,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 : '500 11px "Plus Jakarta Sans", sans-serif';
               const partsLine = tile.entry.parts.join(' · ');
               const partsY = isFocusMode
-                ? curLayout === 'depth'
+                ? curLayout === 'depth' || curLayout === 'palm'
                   ? Math.round(glyphY - glyphSize * 0.65 - 14)
                   : 38
                 : 18;
@@ -2311,7 +2338,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             // Role-coded full code slots (da / sheng / yun) — completely hidden when hideCodeHints is enabled (until Tab peek)!
             const showCodeSlots = !curHideCodeHints || nowMs < s.tabHintUntil;
             const slotY = isFocusMode
-              ? curLayout === 'depth'
+              ? curLayout === 'depth' || curLayout === 'palm'
                 ? Math.round(glyphY + glyphSize * 0.65 + 16)
                 : 54
               : 33;

@@ -9,6 +9,11 @@ import { useUiText } from '../data/uiScript';
 import { ActiveTargetSnapshot } from '../engine/GameCanvas';
 import { SchemeMasteryStore } from '../engine/mastery';
 import { useThemeMode } from '../data/theme';
+import {
+  GhostHandMode,
+  GhostHandOverlay,
+  useMeasuredKeyPositions,
+} from './GhostHandOverlay';
 
 interface InkDropBloom {
   id: number;
@@ -53,6 +58,9 @@ interface TactileKeyboardProps {
   target: ActiveTargetSnapshot | null;
   mastery: SchemeMasteryStore;
   onVirtualKey: (key: string) => void;
+  ghostHandMode?: GhostHandMode;
+  blankKeycaps?: boolean;
+  ghostOpacity?: number;
 }
 
 const ROLE_LABELS: Record<'da' | 'sheng' | 'yun', string> = {
@@ -66,10 +74,20 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
   target,
   mastery,
   onVirtualKey,
+  ghostHandMode = 'off',
+  blankKeycaps = false,
+  ghostOpacity = 1,
 }) => {
   const t = useUiText();
   const isWash = useThemeMode() === 'wash';
+  const keyboardBoxRef = useRef<HTMLDivElement | null>(null);
   const [pressedKey, setPressedKey] = useState<string | null>(null);
+  const ghostGeo = useMeasuredKeyPositions(
+    keyboardBoxRef,
+    '[data-tactile-key]',
+    ghostHandMode !== 'off',
+    [ghostHandMode]
+  );
   const [strikeFlash, setStrikeFlash] = useState<{
     key: string;
     correct: boolean;
@@ -273,8 +291,13 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
           </div>
         </div>
 
-        {/* Sculpted 3-row mechanical keyboard */}
-        <div className="flex flex-col gap-1.5 sm:gap-2">
+        {/* Sculpted 3-row mechanical keyboard + optional translucent Ghost Hands */}
+        <div
+          ref={keyboardBoxRef}
+          className={`relative flex flex-col gap-1.5 sm:gap-2 ${
+            ghostHandMode !== 'off' ? 'pb-5' : ''
+          }`}
+        >
           {KEYBOARD_ROWS.map((row, rIdx) => (
             <div
               key={rIdx}
@@ -320,6 +343,7 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
                   <button
                     key={k}
                     type="button"
+                    data-tactile-key={k}
                     disabled={isDisabled}
                     onMouseDown={(e) => {
                       if (isDisabled) return;
@@ -503,7 +527,9 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
 
                     {/* Key letter top-left */}
                     <span
-                      className={`absolute z-10 top-1 left-1.5 font-mono-tabular text-[10px] font-semibold leading-none ${
+                      className={`absolute z-10 top-1 left-1.5 font-mono-tabular text-[10px] font-semibold leading-none transition-opacity duration-150 ${
+                        blankKeycaps ? 'opacity-0' : ''
+                      } ${
                         isWash
                           ? isTarget
                             ? 'text-[#0E0E0D]'
@@ -522,7 +548,9 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
 
                     {/* Primary Anchor Radical or Vowel label */}
                     <span
-                      className={`relative z-10 font-display font-bold leading-none mt-0.5 ${
+                      className={`relative z-10 font-display font-bold leading-none mt-0.5 transition-opacity duration-150 ${
+                        blankKeycaps ? 'opacity-0' : ''
+                      } ${
                         isVowel || isDisabled ? 'text-xs sm:text-sm' : 'text-base sm:text-lg'
                       } ${
                         isWash
@@ -565,7 +593,7 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
 
                     {/* Mini Memory Palace sibling preview + homing bar + latency mastery */}
                     <div className="relative z-10 w-full px-1.5 pb-1 flex flex-col items-center gap-0.5">
-                      {def?.sub && !isVowel && !isDisabled && scaffoldLevel <= 1 && (
+                      {!blankKeycaps && def?.sub && !isVowel && !isDisabled && scaffoldLevel <= 1 && (
                         <span
                           className={`text-[9px] truncate max-w-full leading-none hidden sm:block ${
                             isWash ? 'text-[#64645E]' : 'text-[#838C9D]'
@@ -607,6 +635,32 @@ export const TactileKeyboard: React.FC<TactileKeyboardProps> = ({
               })}
             </div>
           ))}
+
+          {ghostHandMode !== 'off' && (
+            <GhostHandOverlay
+              geometry={ghostGeo}
+              mode={ghostHandMode}
+              targetKey={nextKey || null}
+              lookaheadKey={
+                target && target.code
+                  ? target.code[target.typed.length + 1]?.toLowerCase() ?? null
+                  : null
+              }
+              pressedKey={pressedKey}
+              lastStrike={
+                target?.lastStrikeKey && target?.lastStrikeTick
+                  ? {
+                      key: target.lastStrikeKey,
+                      correct: target.lastStrikeCorrect,
+                      tick: target.lastStrikeTick,
+                    }
+                  : null
+              }
+              isWash={isWash}
+              opacityScale={ghostOpacity}
+              className="z-30"
+            />
+          )}
         </div>
       </div>
     </div>

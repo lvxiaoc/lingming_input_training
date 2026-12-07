@@ -7,6 +7,8 @@ export type TrainingShellMode =
   | 'reflex'
   | 'palace_walk'
   | 'topology_muscle'
+  | 'palm_gesture'
+  | 'hand_3d'
   | 'decomposition';
 
 export interface UnifiedTrainingNavProps {
@@ -34,6 +36,16 @@ const TRAINING_MODES: Array<{
     id: 'topology_muscle',
     label: '焦點肌肉',
     tip: '第二步 · 拓撲焦點肌肉訓練（20 鍵隨速收斂與擴張）',
+  },
+  {
+    id: 'palm_gesture',
+    label: '靈手仿動',
+    tip: '第二步 · 半透明雙手掌勢訓練（以手掌動態模仿取代字根尋鍵）',
+  },
+  {
+    id: 'hand_3d',
+    label: '3D 掌影',
+    tip: '3D 建模掌影實驗室（共焦延伸視角、5 種觀察角度與 5 種手部視覺呈現）',
   },
   {
     id: 'decomposition',

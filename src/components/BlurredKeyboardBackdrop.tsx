@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShapeCodeScheme } from '../data/schemes';
 import { useUiText } from '../data/uiScript';
 import { ActiveTargetSnapshot } from '../engine/GameCanvas';
 import { SchemeMasteryStore } from '../engine/mastery';
 import { useThemeMode } from '../data/theme';
+import {
+  GhostHandMode,
+  GhostHandOverlay,
+  useMeasuredKeyPositions,
+} from './GhostHandOverlay';
 
 export interface AliceStrikeEvent {
   key: string;
@@ -25,6 +30,16 @@ interface BlurredKeyboardBackdropProps {
   centerSanctuaryWidth?: string;
   /** Hide the bottom legend bar when parent stage already renders its own footer */
   hideLegend?: boolean;
+  /** Translucent Ghost-Hand palm gesture guidance mode */
+  ghostHandMode?: GhostHandMode;
+  /** Hide keycap letters/radicals so learner mirrors hand shape purely */
+  blankKeycaps?: boolean;
+  /** Optional opacity scale (0.3..1.2) for translucent hands */
+  ghostOpacity?: number;
+  /** Explicit target key override when used outside GameCanvas */
+  explicitTargetKey?: string | null;
+  /** Explicit lookahead (2nd beat) key for opposite-hand readiness preview */
+  lookaheadKey?: string | null;
 }
 
 // Alice-style ergonomic split keyboard halves — opens a clean central sanctuary for the target glyph & Stroke Cloud!
@@ -63,12 +78,25 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
   compact = false,
   centerSanctuaryWidth,
   hideLegend = false,
+  ghostHandMode = 'off',
+  blankKeycaps = false,
+  ghostOpacity = 1,
+  explicitTargetKey = null,
+  lookaheadKey = null,
 }) => {
   const t = useUiText();
   const themeMode = useThemeMode();
   const isWash = themeMode === 'wash';
+  const backdropRef = useRef<HTMLDivElement | null>(null);
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const [strikeFlash, setStrikeFlash] = useState<StrikeFlash | null>(null);
+
+  const ghostGeo = useMeasuredKeyPositions(
+    backdropRef,
+    '[data-alice-key]',
+    ghostHandMode !== 'off',
+    [compact, centerSanctuaryWidth]
+  );
 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
@@ -118,55 +146,72 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
     (hintKey ? hintKey.toLowerCase() : '') ||
     (target?.tabHintActive ? target.nextKey : '');
 
-  // Calm recessed depth blur for idle keys (no spoilers ahead of time!)
-  const baseBlurPx =
-    scaffoldLevel === 0 ? 1.5 : scaffoldLevel === 1 ? 2.4 : scaffoldLevel === 2 ? 3.5 : 4.6;
-  const baseLayerOpacity =
-    scaffoldLevel === 0 ? 0.52 : scaffoldLevel === 1 ? 0.38 : scaffoldLevel === 2 ? 0.24 : 0.14;
-
-  const isLeftStrike =
-    strikeFlash && ALICE_LEFT_ROWS.some((row) => row.includes(strikeFlash.key));
-  const isRightStrike =
-    strikeFlash && ALICE_RIGHT_ROWS.some((row) => row.includes(strikeFlash.key));
-
-  const renderKeycap = (k: string) => {
-    const def = scheme.keyMap[k];
-    const isDisabled = Boolean(def?.isDisabled);
-    const isVowel = Boolean(def?.isVowel);
-    const isPressed = pressedKey === k;
-    const isHitCorrect = Boolean(strikeFlash && strikeFlash.key === k && strikeFlash.correct);
-    const isHitWrong = Boolean(strikeFlash && strikeFlash.key === k && !strikeFlash.correct);
-    const isTabHint = !isDisabled && tabHintKey === k;
-    const isHome = k === 'f' || k === 'j';
-
-    const stat = mastery?.keys?.[k];
-    const masteryPct =
-      stat && stat.attempts > 0
-        ? Math.max(
-            12,
-            Math.min(
-              100,
-              Math.round(((900 - Math.min(900, stat.emaLatencyMs)) / 620) * 100)
-            )
-          )
-        : 0;
-
-    // ONLY reactively sharpen the struck key (or explicit Tab emergency peek)
-    const isLit = isHitCorrect || isHitWrong || isTabHint || isPressed;
-    const keyFilter = isLit ? 'blur(0px)' : `blur(${baseBlurPx}px)`;
-    const keyOpacity = isDisabled
+    // Calm recessed depth blur for idle keys (sharper silhouettes when Ghost Hand is active)
+    const ghostActive = ghostHandMode !== 'off';
+    const baseBlurPx = ghostActive
+      ? 0.6
+      : scaffoldLevel === 0
+        ? 1.5
+        : scaffoldLevel === 1
+          ? 2.4
+          : scaffoldLevel === 2
+            ? 3.5
+            : 4.6;
+    const baseLayerOpacity = ghostActive
       ? isWash
-        ? 0.22
-        : 0.14
-      : isHitCorrect || isHitWrong
-        ? 1
-        : isTabHint
-          ? 0.94
-          : isPressed
-            ? 0.85
-            : isWash
-              ? Math.min(0.68, baseLayerOpacity + 0.12)
-              : baseLayerOpacity;
+        ? 0.64
+        : 0.44
+      : scaffoldLevel === 0
+        ? 0.52
+        : scaffoldLevel === 1
+          ? 0.38
+          : scaffoldLevel === 2
+            ? 0.24
+            : 0.14;
+
+    const isLeftStrike =
+      strikeFlash && ALICE_LEFT_ROWS.some((row) => row.includes(strikeFlash.key));
+    const isRightStrike =
+      strikeFlash && ALICE_RIGHT_ROWS.some((row) => row.includes(strikeFlash.key));
+
+    const renderKeycap = (k: string) => {
+      const def = scheme.keyMap[k];
+      const isDisabled = Boolean(def?.isDisabled);
+      const isVowel = Boolean(def?.isVowel);
+      const isPressed = pressedKey === k;
+      const isHitCorrect = Boolean(strikeFlash && strikeFlash.key === k && strikeFlash.correct);
+      const isHitWrong = Boolean(strikeFlash && strikeFlash.key === k && !strikeFlash.correct);
+      const isTabHint = !isDisabled && tabHintKey === k;
+      const isHome = k === 'f' || k === 'j';
+
+      const stat = mastery?.keys?.[k];
+      const masteryPct =
+        stat && stat.attempts > 0
+          ? Math.max(
+              12,
+              Math.min(
+                100,
+                Math.round(((900 - Math.min(900, stat.emaLatencyMs)) / 620) * 100)
+              )
+            )
+          : 0;
+
+      // ONLY reactively sharpen the struck key (or explicit Tab emergency peek)
+      const isLit = isHitCorrect || isHitWrong || isTabHint || isPressed;
+      const keyFilter = isLit ? 'blur(0px)' : `blur(${baseBlurPx}px)`;
+      const keyOpacity = isDisabled
+        ? isWash
+          ? 0.22
+          : 0.14
+        : isHitCorrect || isHitWrong
+          ? 1
+          : isTabHint
+            ? 0.94
+            : isPressed
+              ? 0.85
+              : isWash
+                ? Math.min(0.68, baseLayerOpacity + 0.12)
+                : baseLayerOpacity;
 
     const bgImageStyle = isWash
       ? isHitWrong
@@ -307,7 +352,9 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
           </>
         )}
         <span
-          className={`self-start font-mono-tabular text-[11px] font-bold leading-none ${
+          className={`self-start font-mono-tabular text-[11px] font-bold leading-none transition-opacity duration-150 ${
+            blankKeycaps ? 'opacity-0' : ''
+          } ${
             isWash
               ? isHitCorrect || isHitWrong
                 ? 'text-[#0E0E0D]'
@@ -331,7 +378,9 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
         </span>
 
         <span
-          className={`font-display font-bold leading-none ${
+          className={`font-display font-bold leading-none transition-opacity duration-150 ${
+            blankKeycaps ? 'opacity-0' : ''
+          } ${
             isVowel || isDisabled ? 'text-xs sm:text-sm' : 'text-lg sm:text-xl'
           } ${
             isWash
@@ -404,8 +453,17 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
   const leftRowStagger = ['pr-0', 'pr-2 sm:pr-4', 'pr-4 sm:pr-7'];
   const rightRowStagger = ['pl-0', 'pl-2 sm:pl-4', 'pl-5 sm:pl-9'];
 
+  const resolvedTargetKey =
+    explicitTargetKey ?? target?.nextKey ?? (hintKey ? hintKey.toLowerCase() : null);
+  const resolvedLookaheadKey =
+    lookaheadKey ??
+    (target && target.code
+      ? target.code[target.typed.length + 1]?.toLowerCase() ?? null
+      : null);
+
   return (
     <div
+      ref={backdropRef}
       className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center overflow-hidden select-none px-3 sm:px-6"
       aria-hidden="true"
     >
@@ -552,6 +610,29 @@ export const BlurredKeyboardBackdrop: React.FC<BlurredKeyboardBackdropProps> = (
           )}
         </div>
       </div>
+      )}
+
+      {/* Layer 0B: Translucent Biomechanical Ghost Hands over the Alice Wings */}
+      {ghostHandMode !== 'off' && (
+        <GhostHandOverlay
+          geometry={ghostGeo}
+          mode={ghostHandMode}
+          targetKey={resolvedTargetKey}
+          lookaheadKey={resolvedLookaheadKey}
+          pressedKey={pressedKey}
+          lastStrike={
+            effectiveStrikeKey && effectiveStrikeTick
+              ? {
+                  key: effectiveStrikeKey,
+                  correct: effectiveStrikeCorrect,
+                  tick: effectiveStrikeTick,
+                }
+              : null
+          }
+          isWash={isWash}
+          opacityScale={ghostOpacity}
+          className="z-20"
+        />
       )}
     </div>
   );

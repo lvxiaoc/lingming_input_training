@@ -13,7 +13,7 @@ import {
   Send,
   Trash2,
 } from 'lucide-react';
-import { HUANGTING_CHAR_MAP } from '../data/huangtingjing';
+import { resolveHuangtingCharInfo } from '../data/huangtingOverrides';
 import { BUILTIN_SCHEMES } from '../data/schemes';
 import { useThemeMode } from '../data/theme';
 import { useUiText } from '../data/uiScript';
@@ -58,7 +58,7 @@ function lookupCharInTables(ch: string): LookedUpChar | null {
   const clean = ch.trim();
   if (!clean) return null;
 
-  const ht = HUANGTING_CHAR_MAP[clean];
+  const ht = resolveHuangtingCharInfo(clean, {});
   if (ht) {
     return {
       code: ht.code,
