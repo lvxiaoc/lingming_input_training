@@ -5,6 +5,8 @@ import {
   Check,
   PanelRightClose,
   PanelRightOpen,
+  Pin,
+  PinOff,
   Play,
   RotateCcw,
   SkipForward,
@@ -98,6 +100,7 @@ interface ChannelTelemetry {
 
 const IDLE_REDEMO_MS = 5000;
 const USER_STRIKE_HOLD_MS = 145;
+const AUTO_HIDE_CHROME_MS = 2200;
 
 const HAND_STYLE_OPTIONS: Array<{ id: HandVisualStyle3D; label: string }> = [
   { id: 'frosted_glass', label: '琉璃素描' },
@@ -182,7 +185,77 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   const [sensoryChannel, setSensoryChannel] = useState<SensoryChannel>('spatial_silent');
   const [scaffoldPolicy, setScaffoldPolicy] = useState<ScaffoldPolicy>('adaptive');
   const [repTarget, setRepTarget] = useState<RepLockCount>(3);
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [autoHideMenus, setAutoHideMenus] = useState<boolean>(true);
+  const [chromeVisible, setChromeVisible] = useState<boolean>(false);
+
+  const autoHideMenusRef = useRef<boolean>(autoHideMenus);
+  autoHideMenusRef.current = autoHideMenus;
+  const drawerOpenRef = useRef<boolean>(drawerOpen);
+  drawerOpenRef.current = drawerOpen;
+  const chromePinnedHoverRef = useRef<boolean>(false);
+  const chromeHideTimerRef = useRef<number | null>(null);
+  const lastPointerPosRef = useRef<{ x: number; y: number } | null>(null);
+
+  const clearChromeHideTimer = useCallback(() => {
+    if (chromeHideTimerRef.current !== null) {
+      window.clearTimeout(chromeHideTimerRef.current);
+      chromeHideTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleChromeAutoHide = useCallback(() => {
+    clearChromeHideTimer();
+    if (!autoHideMenusRef.current || chromePinnedHoverRef.current) return;
+    chromeHideTimerRef.current = window.setTimeout(() => {
+      chromeHideTimerRef.current = null;
+      if (autoHideMenusRef.current && !chromePinnedHoverRef.current) {
+        setChromeVisible(false);
+        setDrawerOpen(false);
+      }
+    }, AUTO_HIDE_CHROME_MS);
+  }, [clearChromeHideTimer]);
+
+  const wakeChrome = useCallback(() => {
+    setChromeVisible(true);
+    scheduleChromeAutoHide();
+  }, [scheduleChromeAutoHide]);
+
+  const hideAllMenusNow = useCallback(() => {
+    clearChromeHideTimer();
+    chromePinnedHoverRef.current = false;
+    setChromeVisible(false);
+    setDrawerOpen(false);
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (activeEl && activeEl !== document.body && typeof activeEl.blur === 'function') {
+      activeEl.blur();
+    }
+  }, [clearChromeHideTimer]);
+
+  const handleChromeEnter = useCallback(() => {
+    chromePinnedHoverRef.current = true;
+    clearChromeHideTimer();
+  }, [clearChromeHideTimer]);
+
+  const handleChromeLeave = useCallback(() => {
+    chromePinnedHoverRef.current = false;
+    scheduleChromeAutoHide();
+  }, [scheduleChromeAutoHide]);
+
+  useEffect(() => {
+    if (!autoHideMenus) {
+      clearChromeHideTimer();
+      setChromeVisible(true);
+    } else {
+      scheduleChromeAutoHide();
+    }
+  }, [autoHideMenus, clearChromeHideTimer, scheduleChromeAutoHide]);
+
+  useEffect(() => {
+    return () => {
+      clearChromeHideTimer();
+    };
+  }, [clearChromeHideTimer]);
 
   const patternCounts = useMemo(() => getPatternCounts(), []);
   const fingerCounts = useMemo(() => getFingerCounts(), []);
@@ -765,6 +838,19 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (drawerOpenRef.current) {
+          setDrawerOpen(false);
+          scheduleChromeAutoHide();
+        } else if (chromeVisible) {
+          hideAllMenusNow();
+        } else {
+          wakeChrome();
+        }
+        return;
+      }
+
       if (e.key === 'Enter' && layerCompletedBanner && nextCurriculumStep) {
         e.preventDefault();
         if (missDemoTimerRef.current !== null) {
@@ -778,6 +864,9 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
       // Space toggles / replays the 3-pass slow-to-fast master gesture demonstration
       if (e.code === 'Space') {
         e.preventDefault();
+        if (autoHideMenusRef.current) {
+          hideAllMenusNow();
+        }
         if (missDemoTimerRef.current !== null) {
           window.clearTimeout(missDemoTimerRef.current);
           missDemoTimerRef.current = null;
@@ -801,6 +890,9 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
 
       if (e.key === 'Tab') {
         e.preventDefault();
+        if (autoHideMenusRef.current) {
+          hideAllMenusNow();
+        }
         skipUnit();
         return;
       }
@@ -809,6 +901,10 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
       if (!/^[a-z]$/.test(k)) return;
       e.preventDefault();
       if (e.repeat) return;
+
+      if (autoHideMenusRef.current) {
+        hideAllMenusNow();
+      }
 
       const now = performance.now();
       setInputActivityTick((tTick) => tTick + 1);
@@ -1111,6 +1207,10 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     layerId,
     sensoryChannel,
     scaffoldPolicy,
+    chromeVisible,
+    wakeChrome,
+    hideAllMenusNow,
+    scheduleChromeAutoHide,
   ]);
 
   const activeStageSpec = useMemo(
@@ -1145,14 +1245,38 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   const isMultiCharUnit = Boolean(currentUnit && currentUnit.chars.length > 1);
   const familiarityPct = Math.round(activeCharFamiliarity * 100);
 
+  const menusShown = !autoHideMenus || chromeVisible || drawerOpen;
+
   return (
     <div
-      className={`relative w-screen h-screen overflow-hidden flex flex-col select-none ${
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        const prev = lastPointerPosRef.current;
+        const nextPos = { x: e.clientX, y: e.clientY };
+        lastPointerPosRef.current = nextPos;
+        if (!prev) return;
+        const distSq = (nextPos.x - prev.x) ** 2 + (nextPos.y - prev.y) ** 2;
+        if (distSq >= 36) {
+          wakeChrome();
+        }
+      }}
+      onTouchStart={() => {
+        wakeChrome();
+      }}
+      className={`relative w-screen h-screen overflow-hidden select-none ${
         isNight ? 'bg-[#0b1017] text-[#e6edf5]' : 'bg-[#f1ece3] text-[#26211c]'
       }`}
     >
-      {/* ==================== TOP BAR (SINGLE ROW, CLEAN) ==================== */}
-      <header className="shrink-0 h-12 px-4 sm:px-6 bg-[var(--dojo-header)] border-b border-[var(--dojo-border)] flex items-center justify-between gap-4 z-30">
+      {/* ==================== TOP BAR (AUTO-HIDE IN DISTRACTION-FREE MODE) ==================== */}
+      <header
+        onPointerEnter={handleChromeEnter}
+        onPointerLeave={handleChromeLeave}
+        className={`absolute top-0 inset-x-0 z-30 h-12 px-4 sm:px-6 bg-[var(--dojo-header)]/92 backdrop-blur-md border-b border-[var(--dojo-border)] flex items-center justify-between gap-4 transition-[transform,opacity] duration-200 ease-out ${
+          menusShown
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 -translate-y-full pointer-events-none'
+        }`}
+      >
         <UnifiedTrainingNav
           activeMode="motor_motif"
           onBackToHome={onBackToHome}
@@ -1219,6 +1343,28 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
             ))}
           </div>
 
+          {/* Auto-Hide / Pin Menus Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              synth.playClick();
+              setAutoHideMenus((v) => !v);
+            }}
+            title={t('切換無打擾自動隱藏菜單（移動鼠標或按 Esc 隨時喚出）')}
+            className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+              autoHideMenus
+                ? 'border-[var(--dojo-border)] bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                : 'border-[var(--dojo-ochre)]/60 bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)]'
+            }`}
+          >
+            {autoHideMenus ? (
+              <PinOff className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <Pin className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{autoHideMenus ? t('自動隱藏') : t('菜單常駐')}</span>
+          </button>
+
           {/* Side Curriculum Drawer Toggle */}
           <button
             type="button"
@@ -1238,16 +1384,44 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
         </div>
       </header>
 
-      {/* ==================== TWO-ZONE WORKSPACE ==================== */}
-      <div className="flex-1 min-h-0 flex">
-        {/* LEFT / CENTER FULL-BLEED 3D MASTER IMITATION STAGE */}
-        <main className="flex-1 min-w-0 relative overflow-hidden">
+      {/* ==================== FULL-BLEED 3D DISTRACTION-FREE STAGE ==================== */}
+      <div className="relative w-full h-full">
+        <main className="relative w-full h-full overflow-hidden">
           <div ref={canvas3dRef} className="absolute inset-0 w-full h-full" />
 
-          {/* Top Floating Curriculum Layer Rail + Focal Glyph Anchor */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col items-center pt-4 px-6">
+          {/* Edge Hot-Zones to effortlessly summon auto-hidden chrome when hovering edges */}
+          {autoHideMenus && !menusShown && (
+            <>
+              <div
+                aria-hidden="true"
+                onPointerEnter={wakeChrome}
+                className="absolute top-0 inset-x-0 h-3 z-20"
+              />
+              <div
+                aria-hidden="true"
+                onPointerEnter={wakeChrome}
+                className="absolute bottom-0 inset-x-0 h-3 z-20"
+              />
+              <div
+                aria-hidden="true"
+                onPointerEnter={wakeChrome}
+                className="absolute top-3 right-0 bottom-3 w-3 z-20"
+              />
+            </>
+          )}
+
+          {/* Top Floating Curriculum Layer Rail + Telemetry (Auto-hides cleanly with zero layout jump on focal glyph) */}
+          <div
+            onPointerEnter={handleChromeEnter}
+            onPointerLeave={handleChromeLeave}
+            className={`absolute inset-x-0 top-14 z-20 flex flex-col items-center px-6 transition-[transform,opacity] duration-200 ease-out ${
+              menusShown
+                ? 'opacity-100 translate-y-0 pointer-events-auto'
+                : 'opacity-0 -translate-y-3 pointer-events-none'
+            }`}
+          >
             {browseAxis === 'curriculum' && (
-              <div className="pointer-events-auto inline-flex items-center gap-1 p-1 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 backdrop-blur-md">
+              <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 backdrop-blur-md">
                 {CURRICULUM_LAYERS.map((l, idx) => {
                   const isActive = layerId === l.id;
                   const isDone = (progress.completed[`${stageId}:${l.id}`] ?? 0) > 0;
@@ -1285,8 +1459,8 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               </div>
             )}
 
-            {/* Quiet Unboxed Telemetry & Adaptive Familiarity Line */}
-            <div className="mt-2.5 flex items-center gap-2 text-xs text-[var(--dojo-text-sub)]">
+            {/* Quiet Unboxed Telemetry & Adaptive Familiarity Line (hidden in distraction-free mode) */}
+            <div className="mt-2 flex items-center gap-2 text-xs text-[var(--dojo-text-sub)] pointer-events-none">
               <span>
                 {browseAxis === 'reinforce'
                   ? reinforceFocusLabel
@@ -1331,6 +1505,10 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                 </>
               )}
             </div>
+          </div>
+
+          {/* Centered Pure Focal Glyph Stage (Fixed serene coordinate with zero vertical jump when chrome fades) */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center pt-28 sm:pt-[122px] px-6">
 
             {/* Dominant Visual Focal Anchor */}
             {currentUnit && !isMultiCharUnit ? (
@@ -1453,8 +1631,16 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
             </div>
           )}
 
-          {/* Bottom Floating Quiet Control Bar */}
-          <footer className="absolute inset-x-0 bottom-0 z-20 px-4 sm:px-6 py-2.5 bg-gradient-to-t from-[var(--dojo-canvas)] via-[var(--dojo-canvas)]/88 to-transparent flex flex-wrap items-center justify-between gap-2.5">
+          {/* Bottom Floating Quiet Control Bar (Auto-hides in Distraction-Free Mode) */}
+          <footer
+            onPointerEnter={handleChromeEnter}
+            onPointerLeave={handleChromeLeave}
+            className={`absolute inset-x-0 bottom-0 z-20 px-4 sm:px-6 py-2.5 bg-gradient-to-t from-[var(--dojo-canvas)] via-[var(--dojo-canvas)]/88 to-transparent flex flex-wrap items-center justify-between gap-2.5 transition-[transform,opacity] duration-200 ease-out ${
+              menusShown
+                ? 'opacity-100 translate-y-0 pointer-events-auto'
+                : 'opacity-0 translate-y-full pointer-events-none'
+            }`}
+          >
             <div className="flex items-center gap-2 flex-wrap">
               {/* Surface Mode: No-Keyboard Pure Motion (primary) vs Blank Matte Keys */}
               <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] backdrop-blur-xs">
@@ -1647,9 +1833,13 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
           </footer>
         </main>
 
-        {/* ==================== RIGHT DRAWER: 8-STAGE CURRICULUM + PATTERNS + FINGERS + DIAGNOSTICS ==================== */}
+        {/* ==================== RIGHT OVERLAY DRAWER: 8-STAGE CURRICULUM + PATTERNS + FINGERS + DIAGNOSTICS ==================== */}
         {drawerOpen && (
-          <aside className="w-[368px] xl:w-[396px] shrink-0 border-l border-[var(--dojo-border)] bg-[var(--dojo-surface)] flex flex-col min-h-0">
+          <aside
+            onPointerEnter={handleChromeEnter}
+            onPointerLeave={handleChromeLeave}
+            className="absolute top-12 right-0 bottom-0 z-40 w-[368px] xl:w-[396px] border-l border-[var(--dojo-border)] bg-[var(--dojo-surface)]/95 backdrop-blur-md shadow-2xl flex flex-col min-h-0"
+          >
             <div className="shrink-0 p-3.5 border-b border-[var(--dojo-border)]">
               <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
                 {(
