@@ -75,6 +75,23 @@ export function isPuaChar(ch: string): boolean {
   return cp >= 0xe000 && cp <= 0xf8ff;
 }
 
+const PUA_UNICODE_FALLBACK: Record<string, string> = {
+  '': '纟',
+  '': '衤',
+  '': '阝',
+  '': '礻',
+  '': '钅',
+  '': '亻',
+  '': '饣',
+  '': '忄',
+  '': '冫',
+  '': '扌',
+  '': '刂',
+  '': '氵',
+  '': '犭',
+  '': '讠',
+};
+
 export const RadicalSymbol: React.FC<{
   glyph: string;
   className?: string;
@@ -95,6 +112,14 @@ export const RadicalSymbol: React.FC<{
         >
           <path d={info.path} fill="currentColor" shapeRendering="geometricPrecision" />
         </svg>
+      );
+    }
+    const fallback = PUA_UNICODE_FALLBACK[glyph];
+    if (fallback) {
+      return (
+        <span className={className} style={style}>
+          {fallback}
+        </span>
       );
     }
   }

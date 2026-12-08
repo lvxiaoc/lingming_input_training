@@ -99,6 +99,9 @@ import { TopologyMuscleTrainer } from './components/TopologyMuscleTrainer';
 import { TopologicalJourneyPalace } from './components/TopologicalJourneyPalace';
 import { PalmGestureDojo } from './components/PalmGestureDojo';
 import { Hand3DStudio } from './components/Hand3DStudio';
+import { BrowseAxis, MotorMotifDojo } from './components/MotorMotifDojo';
+import { CURRICULUM_LAYERS, loadMotorFamiliarityStore } from './data/motorCurriculum';
+import { analyzeMotorDiagnostics, loadMotorDiagnosticsStore } from './data/motorDiagnostics';
 import { PeripheralPalmKeyboard } from './components/PeripheralPalmKeyboard';
 import type { GhostHandMode } from './components/GhostHandOverlay';
 import type { PalaceCloudTrainMode, PalaceWalkOrder } from './data/palaceCloudTraining';
@@ -125,6 +128,7 @@ type GameState =
   | 'TOPOLOGICAL_PALACE'
   | 'PALM_GESTURE'
   | 'HAND_3D_STUDIO'
+  | 'MOTOR_MOTIF'
   | 'PLAYING'
   | 'PAUSED'
   | 'ROUND_SUMMARY'
@@ -170,6 +174,7 @@ export default function App() {
     'TITLE_MENU'
   );
   const [decompositionTab, setDecompositionTab] = useState<DecompositionTab>('rules');
+  const [motorMotifInitialAxis, setMotorMotifInitialAxis] = useState<BrowseAxis>('curriculum');
   const [palaceMapInitialView, setPalaceMapInitialView] = useState<'keyboard' | 'atlas'>('keyboard');
   const [palaceTrainerConfig, setPalaceTrainerConfig] = useState<{
     key: string;
@@ -369,7 +374,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = uiScript === 'simp' ? 'zh-Hans' : 'zh-Hant';
-    document.title = uiText('墨鍵道場 · 靈明輸入法筆畫雲圖與記憶宮殿訓練', uiScript);
+    document.title = uiText('墨鍵道場 · 八指流式純肌肉反射實驗試點', uiScript);
   }, [uiScript]);
 
   useEffect(() => {
@@ -660,6 +665,16 @@ export default function App() {
     focusKeys && focusKeys.length === 1 && activeScheme.isLingming ? focusKeys[0] : null;
   const nextPalaceKey = singleChamberKey ? getNextPalaceKey(singleChamberKey) : null;
 
+  const launchMotorMotif = useCallback((axis: BrowseAxis = 'curriculum') => {
+    setMotorMotifInitialAxis(axis);
+    setGameState('MOTOR_MOTIF');
+  }, []);
+
+  const motorHomeDiagnostics = useMemo(() => {
+    if (gameState !== 'TITLE_MENU') return null;
+    return analyzeMotorDiagnostics(loadMotorDiagnosticsStore(), loadMotorFamiliarityStore());
+  }, [gameState]);
+
   const handleSwitchTrainingMode = useCallback(
     (targetMode: TrainingShellMode) => {
       if (targetMode === 'reflex') {
@@ -679,12 +694,15 @@ export default function App() {
         setGameState('PALM_GESTURE');
       } else if (targetMode === 'hand_3d') {
         setGameState('HAND_3D_STUDIO');
+      } else if (targetMode === 'motor_motif') {
+        launchMotorMotif('curriculum');
       } else if (targetMode === 'decomposition') {
         setSubDojoReturnTo('TITLE_MENU');
         setGameState('DECOMPOSITION_LAB');
       }
     },
     [
+      launchMotorMotif,
       openPalaceTrainer,
       palaceTrainerConfig.key,
       palaceTrainerConfig.mode,
@@ -974,7 +992,8 @@ export default function App() {
         }
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          startPlay('reflex', null, 'root');
+          synth.playClick();
+          launchMotorMotif('curriculum');
         }
       } else if (gameState === 'PLAYING') {
         if (e.key === 'Escape') {
@@ -1009,6 +1028,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     gameState,
+    launchMotorMotif,
     mode,
     focusKeys,
     startPlay,
@@ -1230,13 +1250,13 @@ export default function App() {
               </div>
             </header>
 
-            {/* Center: Brand Seal + 3-Layer Training Progression + Quiet Reference Strip */}
+            {/* Center: Brand Seal + Primary Pure-Motor Pilot Hero + Auxiliary & Practical Modules */}
             <div className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-10 py-6 sm:py-8 my-auto">
-              <div className="mb-7 wash-enter">
+              <div className="mb-6 wash-enter">
                 <svg
-                  viewBox="0 0 460 92"
-                  className="w-full max-w-[390px] h-auto"
-                  aria-label={t('墨鍵道場 · 靈明輸入法三階訓練入口')}
+                  viewBox="0 0 490 92"
+                  className="w-full max-w-[420px] h-auto"
+                  aria-label={t('墨鍵道場 · 八指流式純肌肉反射實驗試點')}
                 >
                   <rect
                     x="2"
@@ -1296,149 +1316,253 @@ export default function App() {
                     y="70"
                     fill={isWash ? '#52524E' : '#B8B0A0'}
                     fontSize="13"
-                    letterSpacing="1.4"
+                    letterSpacing="1.2"
                     fontFamily="'Plus Jakarta Sans', sans-serif"
                   >
-                    {t('記憶宮殿建印象 · 拓撲焦點練肌肉 · 拆字實戰成盲打')}
+                    {t('八指流式純肌肉反射試點 · 捨棄中間認知錨點直達盲打')}
                   </text>
                 </svg>
               </div>
 
-              {/* PRIMARY ZONE: Three Progressive Core Training Entries */}
-              <section aria-label={t('三階核心訓練入口')} className="wash-enter-soft">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3.5">
-                  <h1 className="text-xs font-semibold tracking-wider text-[var(--dojo-text-bright)]">
-                    {t('核心訓練入口 · 三步進階')}
-                  </h1>
+              {/* PRIMARY HERO: Eight-Finger Pure Muscle Reflex Pilot (Zero Cognitive Anchors) */}
+              <section aria-labelledby="pilot-hero-title" className="wash-enter-soft">
+                <div
+                  className={`rounded-2xl border backdrop-blur-md overflow-hidden transition-colors ${
+                    isWash
+                      ? 'bg-[#FBFBF9]/96 border-[#141413]/22 text-[#141413] shadow-sm'
+                      : 'bg-[#131A27]/94 border-[var(--dojo-crimson)]/40 text-[#F2EEE6]'
+                  }`}
+                >
+                  <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                    {/* Left: Experimental Thesis & Primary Launch */}
+                    <div className="lg:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-5">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--dojo-crimson-text)] font-medium">
+                          <span>{t('主推實驗試點')}</span>
+                          <span aria-hidden="true" className="opacity-45">
+                            ·
+                          </span>
+                          <span className="text-[var(--dojo-ochre)]">
+                            {t('零鍵盤 · 零中間認知錨點')}
+                          </span>
+                          <span aria-hidden="true" className="opacity-45">
+                            ·
+                          </span>
+                          <span className="text-[var(--dojo-text-muted)]">
+                            {t('歡迎實測反饋')}
+                          </span>
+                        </div>
+
+                        <h1
+                          id="pilot-hero-title"
+                          className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--dojo-text-bright)] [text-wrap:balance]"
+                        >
+                          {t('八指流式 · 無鍵純肌肉反射訓練')}
+                        </h1>
+
+                        <p className="mt-3 text-sm leading-relaxed text-[var(--dojo-text-sub)] max-w-2xl">
+                          {t(
+                            '刻意避開鍵盤字根分布、記憶宮殿與拓撲焦點等一切中間認知錨點——視線只留漢字字形，直接觀察 3D 真人雙掌由慢到快的起落節拍進行肌肉模仿。錯鍵即刻從失誤拍糾偏示範，並自動診斷距離條件反射的真實進度。'
+                          )}
+                        </p>
+
+                        <p className="mt-2.5 text-xs leading-relaxed text-[var(--dojo-text-muted)] max-w-2xl">
+                          {t(
+                            '實驗說明：建議直接從此處純跟手模仿起步；僅當極度不適應時，再使用下方「記憶宮殿」或「拓撲焦點」作短暫輔助過渡。'
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            launchMotorMotif('curriculum');
+                          }}
+                          className="inline-flex items-center justify-between gap-4 px-5 py-3.5 bg-[var(--dojo-crimson)] hover:bg-[var(--dojo-crimson-hover)] active:scale-[0.995] text-white rounded-xl shadow-md transition-all cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold">
+                            <Play className="w-4 h-4 fill-current shrink-0" />
+                            <span>{t('進入八指流式純肌肉訓練')}</span>
+                          </span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </button>
+
+                        {motorHomeDiagnostics && motorHomeDiagnostics.reinforceItems.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              synth.playClick();
+                              launchMotorMotif('reinforce');
+                            }}
+                            className="inline-flex items-center gap-1.5 px-4 py-3 text-xs sm:text-sm font-semibold rounded-xl border border-[var(--dojo-ochre)]/50 bg-[var(--dojo-ochre-wash)]/75 hover:brightness-110 text-[var(--dojo-text-bright)] transition-all cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            <Target className="w-4 h-4 text-[var(--dojo-ochre)] shrink-0" />
+                            <span>
+                              {t('錯慢靶向強化')} ({motorHomeDiagnostics.reinforceItems.length})
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right: 4-Layer Seamless Sequence & Live Distance-to-Muscle-Memory Status */}
+                    <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-[var(--dojo-border)] p-6 sm:p-7 flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="flex items-baseline justify-between gap-2 text-xs mb-2.5">
+                          <span className="font-semibold text-[var(--dojo-text-bright)]">
+                            {t('四層無縫累進路徑')}
+                          </span>
+                          <span className="text-[var(--dojo-text-muted)] font-mono-tabular">
+                            {t('8 階循序 · 自適應漸隱')}
+                          </span>
+                        </div>
+
+                        <div className="divide-y divide-[var(--dojo-border)]">
+                          {CURRICULUM_LAYERS.map((layer) => (
+                            <div
+                              key={layer.id}
+                              className="py-2 flex items-baseline justify-between gap-3 text-xs"
+                            >
+                              <span className="font-semibold text-[var(--dojo-text-bright)] whitespace-nowrap shrink-0">
+                                <span className="font-mono-tabular text-[var(--dojo-ochre)] mr-1.5">
+                                  {layer.index}
+                                </span>
+                                {t(layer.label)}
+                              </span>
+                              <span className="text-[var(--dojo-text-muted)] text-right truncate">
+                                {t(layer.shortDesc)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="pt-3.5 border-t border-[var(--dojo-border)] space-y-2">
+                        {motorHomeDiagnostics?.hasData ? (
+                          <>
+                            <div className="flex items-baseline justify-between gap-2 text-xs">
+                              <span className="text-[var(--dojo-text-sub)] font-medium">
+                                {t('當前肌肉記憶達成度')}
+                              </span>
+                              <span className="font-mono-tabular font-semibold text-[var(--dojo-text-bright)]">
+                                {motorHomeDiagnostics.overallReadinessPct}%{' '}
+                                <span
+                                  className={
+                                    motorHomeDiagnostics.overallReadinessPct >= 82
+                                      ? 'text-[var(--dojo-pine-text)]'
+                                      : 'text-[var(--dojo-ochre)]'
+                                  }
+                                >
+                                  ·{' '}
+                                  {motorHomeDiagnostics.gapToMuscleMemoryPct === 0
+                                    ? t('已達反射閾值')
+                                    : `${t('距達標差')} ${motorHomeDiagnostics.gapToMuscleMemoryPct}%`}
+                                </span>
+                              </span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-[var(--dojo-surface-2)] overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  motorHomeDiagnostics.overallReadinessPct >= 82
+                                    ? 'bg-[var(--dojo-pine)]'
+                                    : 'bg-[var(--dojo-ochre)]'
+                                }`}
+                                style={{
+                                  width: `${motorHomeDiagnostics.overallReadinessPct}%`,
+                                }}
+                              />
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular text-[var(--dojo-text-muted)]">
+                              <span>
+                                {t('起手')}{' '}
+                                {motorHomeDiagnostics.avgStartRtMs !== null
+                                  ? `${motorHomeDiagnostics.avgStartRtMs}ms`
+                                  : '—'}{' '}
+                                · {t('純度')}{' '}
+                                {motorHomeDiagnostics.accuracyPct !== null
+                                  ? `${motorHomeDiagnostics.accuracyPct}%`
+                                  : '—'}
+                              </span>
+                              <span>
+                                {t('待強化')} {motorHomeDiagnostics.reinforceItems.length}{' '}
+                                {t('項')}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-xs leading-relaxed text-[var(--dojo-text-muted)]">
+                            {t(
+                              '條件反射基準：起手 ≤ 350ms · 連招銜接 ≤ 220ms · 純度 ≥ 95%，練習後自動追蹤八指瓶頸與錯慢強化池。'
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* SECONDARY ZONE: Live Writing + Optional Auxiliary Scaffold Transitions */}
+              <section aria-label={t('實戰銜接與輔助過渡訓練')} className="mt-6 wash-enter-soft">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                  <h2 className="text-xs font-semibold tracking-wider text-[var(--dojo-text-bright)]">
+                    {t('實戰銜接與輔助過渡訓練')}
+                  </h2>
                   <span className="text-xs text-[var(--dojo-text-muted)]">
-                    {t('先建印象 → 再固肌肉 → 後通拆字實戰')}
+                    {t('若純肌肉模仿極度不適應，可先藉「記憶宮殿」或「拓撲焦點」過渡')}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
-                  {/* STAGE 01: Memory Palace (Foundation — Build Initial Spatial Impression) */}
+                  {/* Supporting 01: Decomposition & Real Writing */}
                   <article
-                    aria-labelledby="stage-01-title"
-                    className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
-                      isWash
-                        ? 'bg-[#FBFBF9]/96 border-[#141413]/22 text-[#141413] shadow-sm'
-                        : 'bg-[#131A27]/94 border-[var(--dojo-crimson)]/35 text-[#F2EEE6]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular mb-2">
-                        <span className="text-[var(--dojo-crimson-text)] font-semibold">
-                          01 · {t('第一步 · 基礎印象')}
-                        </span>
-                        <span className="text-[var(--dojo-text-muted)]">{t('記憶宮殿')}</span>
-                      </div>
-                      <h2
-                        id="stage-01-title"
-                        className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
-                      >
-                        {t('記憶宮殿訓練')}
-                      </h2>
-                      <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
-                        {t('先以主根建宮，從基本雲圖、萬象變根漢字到三景深反射，建立字根與鍵位的初步印象。')}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => startPlay('reflex', null, 'root')}
-                        className="w-full flex items-center justify-between gap-3 px-4 py-3.5 bg-[var(--dojo-crimson)] hover:bg-[var(--dojo-crimson-hover)] active:scale-[0.995] text-white rounded-xl shadow-md transition-all cursor-pointer"
-                      >
-                        <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold whitespace-nowrap">
-                          <Play className="w-4 h-4 fill-current shrink-0" />
-                          <span>{t('記憶宮殿反射')}</span>
-                        </span>
-                        <ArrowRight className="w-4 h-4 shrink-0" />
-                      </button>
-
-                      <div className="grid grid-cols-3 gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openPalaceTrainer('q', 'template', 'TITLE_MENU', 'sequential')
-                          }
-                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <Layers className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
-                          <span>{t('基本雲圖')}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openPalaceTrainer('t', 'symbol_palace', 'TITLE_MENU', 'sequential')
-                          }
-                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-ochre)]/40 bg-[var(--dojo-ochre-wash)]/75 hover:bg-[var(--dojo-ochre)]/20 text-[var(--dojo-text-bright)] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <Shapes className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
-                          <span>{t('焦形符號宮')}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openPalaceTrainer('q', 'variant_cloud', 'TITLE_MENU', 'sequential')
-                          }
-                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <ScanSearch className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
-                          <span>{t('萬象變根')}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-
-                  {/* STAGE 02: Topology Focus Muscle Training (Reinforce 20-Key Muscle Memory) */}
-                  <article
-                    aria-labelledby="stage-02-title"
-                    className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
+                    aria-labelledby="stage-write-title"
+                    className={`flex flex-col justify-between gap-4 p-5 rounded-2xl border backdrop-blur-md transition-colors ${
                       isWash
                         ? 'bg-[#F9F8F5]/94 border-[#141413]/15 text-[#141413] shadow-sm'
                         : 'bg-[#121824]/90 border-[#F2EEE6]/14 text-[#F2EEE6]'
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular mb-2">
-                        <span className="text-[var(--dojo-ochre)] font-semibold">
-                          02 · {t('第二步 · 肌肉記憶')}
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular mb-1.5">
+                        <span className="text-[var(--dojo-pine-text)] font-semibold">
+                          {t('實戰銜接 · 長文盲打')}
                         </span>
-                        <span className="text-[var(--dojo-text-muted)]">{t('拓撲焦點')}</span>
+                        <span className="text-[var(--dojo-text-muted)]">{t('拆字實戰')}</span>
                       </div>
-                      <h2
-                        id="stage-02-title"
-                        className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
+                      <h3
+                        id="stage-write-title"
+                        className="font-display text-xl font-bold text-[var(--dojo-text-bright)]"
                       >
-                        {t('拓撲焦點肌肉')}
-                      </h2>
-                      <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
-                        {t('聚焦《靈明尖向圖》20 鍵共形核心，擊對首碼即原位點亮紅核並蔓延全根，固化指尖反射。')}
+                        {t('拆字與文心實戰')}
+                      </h3>
+                      <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--dojo-text-sub)]">
+                        {t(
+                          '承接八指流式肌肉記憶，掌握「順筆取根、取大優先、四碼封頂、簡碼直上」，轉入短文與抄經。'
+                        )}
                       </p>
                     </div>
 
-                    <div className="flex flex-col gap-2.5">
+                    <div className="flex flex-col gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           synth.playClick();
-                          setTopoFocusKey('q');
-                          setTopoTrainerOrder('group_drill');
-                          setTopoGroupPresetId('all_20_sequential');
-                          setGameState('TOPOLOGY_TRAINER');
+                          setSubDojoReturnTo('TITLE_MENU');
+                          setDecompositionTab('rules');
+                          setGameState('DECOMPOSITION_LAB');
                         }}
-                        className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 active:scale-[0.995] border rounded-xl transition-all cursor-pointer ${
+                        className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 active:scale-[0.995] border rounded-xl transition-all cursor-pointer ${
                           isWash
                             ? 'bg-[#181817] hover:bg-[#2C2C2A] border-[#181817] text-[#F8F7F3] shadow-sm'
-                            : 'bg-[var(--dojo-surface-2)] hover:bg-[#222C3F] border-[var(--dojo-ochre)]/45 text-[var(--dojo-text-bright)]'
+                            : 'bg-[var(--dojo-pine)]/90 hover:bg-[var(--dojo-pine)] border-[var(--dojo-pine)] text-white'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold whitespace-nowrap">
-                          <Target className="w-4 h-4 shrink-0 text-[var(--dojo-ochre)]" />
-                          <span>{t('全 20 鍵肌肉訓練')}</span>
+                        <span className="inline-flex items-center gap-2 text-sm font-bold whitespace-nowrap">
+                          <BookOpen className="w-4 h-4 shrink-0" />
+                          <span>{t('拆字原則與查碼')}</span>
                         </span>
                         <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
@@ -1448,118 +1572,11 @@ export default function App() {
                           type="button"
                           onClick={() => {
                             synth.playClick();
-                            setTopoFocusKey('q');
-                            setTopoTrainerOrder('group_drill');
-                            setTopoGroupPresetId('mother_20');
-                            setGameState('TOPOLOGY_TRAINER');
-                          }}
-                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <Sparkles className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
-                          <span>{t('母形速熱')}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            synth.playClick();
-                            setTopoFocusKey('q');
-                            setTopoTrainerOrder('group_drill');
-                            setTopoGroupPresetId('all_20_core');
-                            setGameState('TOPOLOGY_TRAINER');
-                          }}
-                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
-                        >
-                          <Flame className="w-3.5 h-3.5 text-[var(--dojo-crimson-text)] shrink-0" />
-                          <span>{t('20鍵跨跳')}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            synth.playClick();
-                            setGameState('PALM_GESTURE');
-                          }}
-                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-pine)]/45 bg-[var(--dojo-pine-wash)] hover:brightness-105 text-[var(--dojo-pine-text)] transition-all whitespace-nowrap cursor-pointer"
-                        >
-                          <Hand className="w-3.5 h-3.5 shrink-0" />
-                          <span>{t('靈手仿動')}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            synth.playClick();
-                            setGameState('HAND_3D_STUDIO');
-                          }}
-                          className="inline-flex items-center justify-center gap-1 px-2 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-ochre)]/50 bg-[var(--dojo-ochre)]/12 hover:brightness-110 text-[var(--dojo-ochre)] transition-all whitespace-nowrap cursor-pointer"
-                        >
-                          <Box className="w-3.5 h-3.5 shrink-0" />
-                          <span>{t('3D 掌影')}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-
-                  {/* STAGE 03: Decomposition Principles & Live Writing */}
-                  <article
-                    aria-labelledby="stage-03-title"
-                    className={`flex flex-col justify-between gap-5 p-6 rounded-2xl border backdrop-blur-md transition-colors ${
-                      isWash
-                        ? 'bg-[#F9F8F5]/94 border-[#141413]/15 text-[#141413] shadow-sm'
-                        : 'bg-[#121824]/90 border-[#F2EEE6]/14 text-[#F2EEE6]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 text-xs font-mono-tabular mb-2">
-                        <span className="text-[var(--dojo-pine-text)] font-semibold">
-                          03 · {t('第三步 · 拆字成文')}
-                        </span>
-                        <span className="text-[var(--dojo-text-muted)]">{t('拆字實戰')}</span>
-                      </div>
-                      <h2
-                        id="stage-03-title"
-                        className="font-display text-2xl font-bold text-[var(--dojo-text-bright)]"
-                      >
-                        {t('拆字與文心實戰')}
-                      </h2>
-                      <p className="mt-2 text-sm leading-relaxed text-[var(--dojo-text-sub)]">
-                        {t('掌握「順筆取根、取大優先、四碼封頂、簡碼直上」，通過查碼、實戰短文與抄經流暢盲打。')}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          synth.playClick();
-                          setSubDojoReturnTo('TITLE_MENU');
-                          setDecompositionTab('rules');
-                          setGameState('DECOMPOSITION_LAB');
-                        }}
-                        className={`w-full flex items-center justify-between gap-3 px-4 py-3.5 active:scale-[0.995] border rounded-xl transition-all cursor-pointer ${
-                          isWash
-                            ? 'bg-[#181817] hover:bg-[#2C2C2A] border-[#181817] text-[#F8F7F3] shadow-sm'
-                            : 'bg-[var(--dojo-pine)]/90 hover:bg-[var(--dojo-pine)] border-[var(--dojo-pine)] text-white'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold whitespace-nowrap">
-                          <BookOpen className="w-4 h-4 shrink-0" />
-                          <span>{t('拆字原則與查碼')}</span>
-                        </span>
-                        <ArrowRight className="w-4 h-4 shrink-0" />
-                      </button>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            synth.playClick();
                             setSubDojoReturnTo('TITLE_MENU');
                             setDrillLaunchPreset({ tab: 'hardsplit' });
                             setGameState('DRILL_STUDIO');
                           }}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Flame className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
                           <span>{t('彩墨實戰短文')}</span>
@@ -1572,10 +1589,193 @@ export default function App() {
                             setSubDojoReturnTo('TITLE_MENU');
                             setGameState('HUANGTING_DOJO');
                           }}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <ScrollText className="w-3.5 h-3.5 text-[var(--dojo-text-sub)] shrink-0" />
                           <span>{t('靜心抄經')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+
+                  {/* Auxiliary 01: Memory Palace (Optional Transition Scaffold) */}
+                  <article
+                    aria-labelledby="aux-palace-title"
+                    className={`flex flex-col justify-between gap-4 p-5 rounded-2xl border backdrop-blur-md transition-colors ${
+                      isWash
+                        ? 'bg-[#F9F8F5]/88 border-[#141413]/13 text-[#141413] shadow-xs'
+                        : 'bg-[#121824]/82 border-[#F2EEE6]/12 text-[#F2EEE6]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+                        <span className="text-[var(--dojo-text-sub)] font-semibold">
+                          {t('輔助訓練 · 僅極不適應時選用')}
+                        </span>
+                        <span className="text-[var(--dojo-text-muted)]">{t('記憶宮殿')}</span>
+                      </div>
+                      <h3
+                        id="aux-palace-title"
+                        className="font-display text-xl font-bold text-[var(--dojo-text-bright)]"
+                      >
+                        {t('記憶宮殿過渡')}
+                      </h3>
+                      <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--dojo-text-sub)]">
+                        {t(
+                          '借助主根雲圖與焦形宮殿暫時定位鍵區；初步熟手後建議立即切回「八指流式」擺脫圖像依賴。'
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startPlay('reflex', null, 'root')}
+                        className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface-2)] hover:brightness-110 text-[var(--dojo-text-bright)] transition-all cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-2 text-sm font-semibold whitespace-nowrap">
+                          <Layers className="w-4 h-4 text-[var(--dojo-crimson-text)] shrink-0" />
+                          <span>{t('記憶宮殿反射')}</span>
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </button>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPalaceTrainer('q', 'template', 'TITLE_MENU', 'sequential')
+                          }
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Layers className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
+                          <span>{t('基本雲圖')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPalaceTrainer('t', 'symbol_palace', 'TITLE_MENU', 'sequential')
+                          }
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <Shapes className="w-3.5 h-3.5 text-[var(--dojo-ochre)] shrink-0" />
+                          <span>{t('焦形符號宮')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPalaceTrainer('q', 'variant_cloud', 'TITLE_MENU', 'sequential')
+                          }
+                          className="inline-flex items-center justify-center gap-1 px-2 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <ScanSearch className="w-3.5 h-3.5 text-[var(--dojo-pine)] shrink-0" />
+                          <span>{t('萬象變根')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+
+                  {/* Auxiliary 02: Topology Focus & Hand Visualizers (Optional Transition Scaffold) */}
+                  <article
+                    aria-labelledby="aux-topo-title"
+                    className={`flex flex-col justify-between gap-4 p-5 rounded-2xl border backdrop-blur-md transition-colors ${
+                      isWash
+                        ? 'bg-[#F9F8F5]/88 border-[#141413]/13 text-[#141413] shadow-xs'
+                        : 'bg-[#121824]/82 border-[#F2EEE6]/12 text-[#F2EEE6]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+                        <span className="text-[var(--dojo-text-sub)] font-semibold">
+                          {t('輔助訓練 · 視覺焦核引導')}
+                        </span>
+                        <span className="text-[var(--dojo-text-muted)]">{t('拓撲焦點')}</span>
+                      </div>
+                      <h3
+                        id="aux-topo-title"
+                        className="font-display text-xl font-bold text-[var(--dojo-text-bright)]"
+                      >
+                        {t('拓撲焦點與手勢輔具')}
+                      </h3>
+                      <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--dojo-text-sub)]">
+                        {t(
+                          '藉 20 鍵共形紅核與 2D／3D 掌勢確認發力區位；一旦摸清手指動向，建議關閉焦點提示回歸純掌。'
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setTopoFocusKey('q');
+                          setTopoTrainerOrder('group_drill');
+                          setTopoGroupPresetId('all_20_sequential');
+                          setGameState('TOPOLOGY_TRAINER');
+                        }}
+                        className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-surface-2)] hover:brightness-110 text-[var(--dojo-text-bright)] transition-all cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-2 text-sm font-semibold whitespace-nowrap">
+                          <Target className="w-4 h-4 text-[var(--dojo-ochre)] shrink-0" />
+                          <span>{t('全 20 鍵拓撲焦點')}</span>
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </button>
+
+                      <div className="grid grid-cols-4 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setTopoFocusKey('q');
+                            setTopoTrainerOrder('group_drill');
+                            setTopoGroupPresetId('mother_20');
+                            setGameState('TOPOLOGY_TRAINER');
+                          }}
+                          className="inline-flex items-center justify-center gap-1 px-1.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <span>{t('母形速熱')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setTopoFocusKey('q');
+                            setTopoTrainerOrder('group_drill');
+                            setTopoGroupPresetId('all_20_core');
+                            setGameState('TOPOLOGY_TRAINER');
+                          }}
+                          className="inline-flex items-center justify-center gap-1 px-1.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-text)] transition-colors whitespace-nowrap cursor-pointer"
+                        >
+                          <span>{t('20鍵跨跳')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setGameState('PALM_GESTURE');
+                          }}
+                          className="inline-flex items-center justify-center gap-1 px-1.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-pine)]/40 bg-[var(--dojo-pine-wash)]/70 hover:brightness-105 text-[var(--dojo-pine-text)] transition-all whitespace-nowrap cursor-pointer"
+                        >
+                          <Hand className="w-3 h-3 shrink-0" />
+                          <span>{t('靈手')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setGameState('HAND_3D_STUDIO');
+                          }}
+                          className="inline-flex items-center justify-center gap-1 px-1.5 py-2 text-xs font-medium rounded-lg border border-[var(--dojo-ochre)]/40 bg-[var(--dojo-ochre)]/10 hover:brightness-110 text-[var(--dojo-ochre)] transition-all whitespace-nowrap cursor-pointer"
+                        >
+                          <Box className="w-3 h-3 shrink-0" />
+                          <span>{t('3D掌影')}</span>
                         </button>
                       </div>
                     </div>
@@ -1586,7 +1786,7 @@ export default function App() {
               {/* SECONDARY ZONE: Explanatory Animations, Printable Charts & Reference Tools */}
               <section
                 aria-labelledby="reference-zone-title"
-                className="mt-7 pt-5 border-t border-[var(--dojo-border)]/80"
+                className="mt-6 pt-5 border-t border-[var(--dojo-border)]/80"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                   <h2
@@ -1596,7 +1796,7 @@ export default function App() {
                     {t('圖解說明與參考工具')}
                   </h2>
                   <span className="text-xs text-[var(--dojo-text-muted)]">
-                    {t('筆勢原理動畫 · 紙面打印大字譜 · 查碼與起草工坊')}
+                    {t('非純肌肉訓練必需 · 按需查閱筆勢原理、紙面大字譜與查碼工坊')}
                   </span>
                 </div>
 
@@ -1678,13 +1878,13 @@ export default function App() {
               </section>
             </div>
 
-            {/* Quiet writer philosophy footer */}
+            {/* Quiet experimental notice & shortcut footer */}
             <footer className="relative z-10 px-6 sm:px-10 pb-6 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--dojo-text-muted)]">
               <span>
-                {t('記憶宮殿建印象 → 拓撲焦點練肌肉 → 拆字實戰成盲打 · 貴在知行合一')}
+                {t('八指流式零錨點純肌肉模仿為主推實驗試點 · 記憶宮殿與拓撲焦點僅作輔助過渡 · 歡迎實測回饋')}
               </span>
               <span className="hidden sm:inline font-mono-tabular">
-                {t('Enter / Space 直接開始第一步：記憶宮殿反射')}
+                {t('Enter / Space 直接開始八指流式純肌肉訓練')}
               </span>
             </footer>
           </div>
@@ -1928,6 +2128,17 @@ export default function App() {
         />
       )}
 
+      {/* ==================== PURE 8-FINGER MOTOR MOTIF DOJO ==================== */}
+      {gameState === 'MOTOR_MOTIF' && (
+        <MotorMotifDojo
+          themeMode={themeMode}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToHome={() => setGameState('TITLE_MENU')}
+          onSwitchTrainingMode={handleSwitchTrainingMode}
+          initialBrowseAxis={motorMotifInitialAxis}
+        />
+      )}
+
       {/* ==================== ACTIVE PLAY SHELL ==================== */}
       {gameState !== 'TITLE_MENU' &&
         gameState !== 'DECOMPOSITION_LAB' &&
@@ -1942,7 +2153,8 @@ export default function App() {
         gameState !== 'TOPOLOGY_TRAINER' &&
         gameState !== 'TOPOLOGICAL_PALACE' &&
         gameState !== 'PALM_GESTURE' &&
-        gameState !== 'HAND_3D_STUDIO' && (
+        gameState !== 'HAND_3D_STUDIO' &&
+        gameState !== 'MOTOR_MOTIF' && (
         <div className="relative z-10 w-full h-full flex flex-col">
           {/* Unified Top Navigation Bar + Quiet Telemetry & Practical Controls */}
           <header className="shrink-0 h-12 px-4 sm:px-6 bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 wash:backdrop-blur-sm border-b border-[var(--dojo-border)] flex items-center justify-between gap-2.5 z-30">

@@ -554,6 +554,77 @@ for (const chamber of LINGMING_CHAMBERS) {
   }
 }
 
+// Official 14 side-radical PUA codepoints in zigen-ling.csv that lack vector outlines in PALACE_PDF_CHAMBERS
+// mapped to their exact standard Unicode radical glyphs so UI rendering never shows □ tofu boxes.
+export const PUA_TO_DISPLAY_ROOT: Record<string, string> = {
+  '': '纟',
+  '': '衤',
+  '': '阝',
+  '': '礻',
+  '': '钅',
+  '': '亻',
+  '': '饣',
+  '': '忄',
+  '': '冫',
+  '': '扌',
+  '': '刂',
+  '': '氵',
+  '': '犭',
+  '': '讠',
+};
+
+export function normalizeLingmingRoot(root: string): string {
+  return PUA_TO_DISPLAY_ROOT[root] ?? root;
+}
+
+// Complete official variant & auxiliary radicals from shurufa.app/zigen-ling.csv (not shown in Stage 1/2 palace chambers)
+// plus standard CJK Radical Supplement aliases (⺈, 䒑, ⺗) used across decompositions.
+const EXTRA_OFFICIAL_RADICALS: Array<[string, string]> = [
+  ['', 'bi'], ['', 'bi'], ['', 'bi'], ['', 'bo'], ['', 'bi'], ['', 'bi'],
+  ['', 'ca'], ['', 'ca'], ['', 'co'], ['', 'ci'], ['', 'csi'], ['', 'clu'],
+  ['', 'ci'], ['', 'ci'], ['', 'cga'], ['', 'cga'], ['', 'co'], ['', 'co'],
+  ['', 'do'], ['', 'fo'], ['', 'fo'], ['', 'fo'], ['', 'fye'], ['', 'fye'],
+  ['', 'fyi'], ['', 'fo'], ['', 'fo'], ['', 'fo'], ['', 'fna'], ['', 'gge'],
+  ['', 'gu'], ['', 'gma'], ['', 'hri'], ['', 'hri'], ['', 'hsi'], ['', 'hi'],
+  ['镸', 'hca'], ['', 'je'], ['', 'jsi'], ['', 'ju'], ['', 'jje'], ['', 'jo'],
+  ['', 'jo'], ['', 'jo'], ['丄', 'ka'], ['', 'ka'], ['', 'kwu'], ['〢', 'ki'],
+  ['〣', 'ki'], ['', 'ka'], ['', 'ko'], ['', 'klo'], ['', 'ksa'], ['', 'ka'],
+  ['', 'kdi'], ['', 'kce'], ['', 'kce'], ['', 'lce'], ['', 'ljo'], ['', 'ljo'],
+  ['', 'lka'], ['', 'lso'], ['戸', 'lhu'], ['', 'le'], ['', 'le'], ['', 'lvi'],
+  ['', 'mvo'], ['', 'mi'], ['', 'msi'], ['', 'msi'], ['', 'mi'], ['', 'nhe'],
+  ['', 'nhe'], ['', 'na'], ['', 'na'], ['', 'na'], ['', 'no'], ['', 'no'],
+  ['', 'pe'], ['', 'pe'], ['巜', 'pca'], ['', 'pa'], ['', 'pa'], ['', 'pu'],
+  ['', 'qo'], ['', 'qo'], ['', 'qi'], ['', 'qi'], ['', 'qi'], ['', 'rka'],
+  ['', 'rje'], ['', 'rje'], ['', 'ri'], ['', 'rpu'], ['', 'ro'], ['', 'ro'],
+  ['', 'rhu'], ['', 'ro'], ['', 'rya'], ['', 'rya'], ['', 'ro'], ['', 'ska'],
+  ['', 'ska'], ['', 'se'], ['', 'svu'], ['', 'so'], ['', 'ssi'], ['', 'sna'],
+  ['', 'swu'], ['', 'ti'], ['', 'to'], ['', 'vo'], ['', 'vo'], ['', 'vda'],
+  ['', 'vyi'], ['', 'vo'], ['', 'vi'], ['', 'vo'], ['', 'vfu'], ['', 'vgi'],
+  ['', 'wka'], ['', 'wi'], ['', 'wi'], ['', 'wi'], ['', 'wi'], ['', 'wi'],
+  ['', 'wi'], ['', 'wi'], ['', 'wi'], ['', 'wi'], ['', 'wi'], ['', 'wi'],
+  ['', 'wo'], ['', 'wma'], ['', 'wo'], ['', 'wo'], ['', 'wo'], ['', 'wo'],
+  ['', 'wa'], ['⻍', 'wo'], ['', 'wo'], ['', 'xfa'], ['', 'ydi'], ['', 'yi'],
+  ['⺈', 'bi'], ['䒑', 'ca'], ['⺗', 'ka'],
+];
+
+for (const [char, rawMa] of EXTRA_OFFICIAL_RADICALS) {
+  if (LINGMING_ROOT_MAP.has(char)) continue;
+  const ma = rawMa.toLowerCase();
+  const chamberKey = ma[0];
+  const chamber = LINGMING_CHAMBER_BY_KEY[chamberKey];
+  const siblings = chamber ? chamber.clusters.flatMap((c) => c.radicals.map((r) => r.char)) : [];
+  LINGMING_ROOT_MAP.set(char, {
+    char,
+    ma,
+    isXiao: ma.length === 2,
+    rank: 20,
+    chamberKey,
+    anchor: chamber?.primaryAnchor ?? chamberKey.toUpperCase(),
+    clusterLabel: '官方字根變體',
+    siblings,
+  });
+}
+
 export type CodeRole = 'da' | 'sheng' | 'yun';
 
 export interface EncodedLingmingChar {
@@ -564,7 +635,7 @@ export interface EncodedLingmingChar {
 // Official 靈明輸入法單字取碼演算法：一二三末，大根免三。首末大聲，末韻末參。
 export function encodeLingmingRoots(roots: string[]): EncodedLingmingChar {
   const resolved = roots.map((r) => {
-    const info = LINGMING_ROOT_MAP.get(r);
+    const info = LINGMING_ROOT_MAP.get(normalizeLingmingRoot(r)) ?? LINGMING_ROOT_MAP.get(r);
     const ma = info?.ma || '';
     return { char: r, ma, isXiao: ma.length === 2 };
   });
@@ -701,8 +772,8 @@ export const LINGMING_CHAR_SPLITS: Array<[string, string[]]> = [
   ['岩', ['山', '石']],
   ['鸣', ['口', '鸟']],
   ['鲜', ['鱼', '羊']],
-  ['休', ['人', '木']],
-  ['仙', ['人', '山']],
+  ['休', ['亻', '木']],
+  ['仙', ['亻', '山']],
   ['右', ['𠂇', '口']],
   ['有', ['𠂇', '月']],
   ['句', ['勹', '口']],
@@ -722,7 +793,7 @@ export const LINGMING_CHAR_SPLITS: Array<[string, string[]]> = [
   ['达', ['大', '辶']],
   ['迫', ['白', '辶']],
   ['运', ['二', '厶', '辶']],
-  ['送', ['丷', '一', '大', '辶']],
+  ['送', ['䒑', '大', '辶']],
   ['仁', ['亻', '二']],
   ['仅', ['亻', '又']],
   ['伯', ['亻', '白']],
@@ -736,13 +807,13 @@ export const LINGMING_CHAR_SPLITS: Array<[string, string[]]> = [
   ['吕', ['口', '口']],
   ['的', ['白', '勹', '丶']],
   ['肚', ['月', '土']],
-  ['关', ['丷', '一', '大']],
+  ['关', ['䒑', '大']],
   ['台', ['厶', '口']],
   ['去', ['土', '厶']],
   ['坛', ['土', '二', '厶']],
   ['会', ['人', '二', '厶']],
   ['亘', ['一', '日', '一']],
-  ['头', ['丶', '丶', '大']],
+  ['头', ['⺀', '大']],
   ['垚', ['土', '土', '土']],
   ['花', ['艹', '亻', '匕']],
   ['空', ['穴', '工']],
@@ -759,14 +830,14 @@ export const LINGMING_CHAR_SPLITS: Array<[string, string[]]> = [
   ['穿', ['穴', '牙']],
   ['信', ['亻', '言']],
   // 通用與繁體專屬漢字拆分
-  ['百', ['一', '白']],
+  ['百', ['丆', '日']],
   ['杲', ['日', '木']],
   ['杳', ['木', '日']],
   ['淼', ['水', '水', '水']],
   ['雪', ['雨', '彐']],
   ['雷', ['雨', '田']],
-  ['侶', ['亻', '口', '口']],
-  ['呂', ['口', '口']],
+  ['侶', ['亻', '口', '']],
+  ['呂', ['口', '']],
   ['勻', ['勹', '二']],
   ['時', ['日', '土', '寸']],
   ['間', ['門', '日']],

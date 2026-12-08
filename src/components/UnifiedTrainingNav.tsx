@@ -9,6 +9,7 @@ export type TrainingShellMode =
   | 'topology_muscle'
   | 'palm_gesture'
   | 'hand_3d'
+  | 'motor_motif'
   | 'decomposition';
 
 export interface UnifiedTrainingNavProps {
@@ -23,34 +24,39 @@ const TRAINING_MODES: Array<{
   tip: string;
 }> = [
   {
-    id: 'reflex',
-    label: '宮殿反射',
-    tip: '第一步 · 記憶宮殿反射（Alice 分離鍵盤與擊鍵雲圖）',
+    id: 'motor_motif',
+    label: '八指流式',
+    tip: '主推實驗試點 · 無鍵盤零認知錨點純肌肉軌跡模仿訓練（字根→成字→成詞→成句）',
   },
   {
-    id: 'palace_walk',
-    label: '宮殿巡航',
-    tip: '第一步 · 記憶宮殿巡航（基本雲圖、焦形符號宮與萬象變根）',
-  },
-  {
-    id: 'topology_muscle',
-    label: '焦點肌肉',
-    tip: '第二步 · 拓撲焦點肌肉訓練（20 鍵隨速收斂與擴張）',
+    id: 'decomposition',
+    label: '拆字實戰',
+    tip: '實戰銜接 · 拆字四則、查字拆碼與通理自測',
   },
   {
     id: 'palm_gesture',
     label: '靈手仿動',
-    tip: '第二步 · 半透明雙手掌勢訓練（以手掌動態模仿取代字根尋鍵）',
+    tip: '手勢輔具 · 半透明雙手掌勢訓練（以手掌動態輔助建立空間距離感）',
   },
   {
     id: 'hand_3d',
     label: '3D 掌影',
-    tip: '3D 建模掌影實驗室（共焦延伸視角、5 種觀察角度與 5 種手部視覺呈現）',
+    tip: '視角輔具 · 3D 建模掌影實驗室（5 種觀察角度與 5 種手部視覺呈現）',
   },
   {
-    id: 'decomposition',
-    label: '拆字訓練',
-    tip: '第三步 · 拆字四則、查字拆碼與通理自測',
+    id: 'topology_muscle',
+    label: '焦點(輔)',
+    tip: '輔助過渡 · 拓撲焦點肌肉訓練（極不適應純盲模仿時可暫借共形焦核過渡）',
+  },
+  {
+    id: 'reflex',
+    label: '宮殿反射(輔)',
+    tip: '輔助過渡 · 記憶宮殿反射（極不適應時可先藉宮殿雲圖過渡，熟悉後請切回八指流式）',
+  },
+  {
+    id: 'palace_walk',
+    label: '宮殿巡航(輔)',
+    tip: '輔助過渡 · 記憶宮殿巡航（基本雲圖與萬象變根）',
   },
 ];
 

@@ -108,8 +108,8 @@ interface FingerDimensions {
 }
 
 /**
- * Natural slender anatomical pianist hand proportions (1 unit ≈ 19 mm).
- * Knuckle head spacing + graduated finger lengths mirror real human hand geometry.
+ * Natural anatomical human hand proportions (1 unit ≈ 19 mm).
+ * Cross-sectional radii & knuckle spacing match real finger fullness over standard 19 mm keycaps.
  */
 const FINGER_SPECS: Record<FingerSlot, FingerDimensions> = {
   pinky: {
@@ -124,7 +124,7 @@ const FINGER_SPECS: Record<FingerSlot, FingerDimensions> = {
     proxLen: 0.94,
     midLen: 0.62,
     distLen: 0.5,
-    baseRadius: 0.168,
+    baseRadius: 0.268,
   },
   ring: {
     slot: 'ring',
@@ -138,7 +138,7 @@ const FINGER_SPECS: Record<FingerSlot, FingerDimensions> = {
     proxLen: 1.18,
     midLen: 0.76,
     distLen: 0.56,
-    baseRadius: 0.184,
+    baseRadius: 0.305,
   },
   middle: {
     slot: 'middle',
@@ -152,7 +152,7 @@ const FINGER_SPECS: Record<FingerSlot, FingerDimensions> = {
     proxLen: 1.28,
     midLen: 0.82,
     distLen: 0.58,
-    baseRadius: 0.192,
+    baseRadius: 0.324,
   },
   index: {
     slot: 'index',
@@ -166,7 +166,7 @@ const FINGER_SPECS: Record<FingerSlot, FingerDimensions> = {
     proxLen: 1.14,
     midLen: 0.74,
     distLen: 0.56,
-    baseRadius: 0.188,
+    baseRadius: 0.318,
   },
 };
 
@@ -374,7 +374,7 @@ function buildUnifiedHandGeometry(
         const u = (c - c0) / F_SEG; // 0 .. 1
         const theta = u * Math.PI;
         const rX = spec.baseRadius * 1.03;
-        const rY = spec.baseRadius * 0.91;
+        const rY = spec.baseRadius * 0.94;
         return {
           x: spec.localX - Math.cos(theta) * rX,
           yCenter: spec.mcpY,
@@ -454,8 +454,8 @@ function buildUnifiedHandGeometry(
       const colFrac = c / COLS; // 0 (pinky) .. 1 (index/thumb)
       const dist = distalCols[c];
 
-      // Mid-palm rear cross section is slightly narrower (-1.42 .. +1.52)
-      const xRear = THREE.MathUtils.lerp(-1.42, 1.52, colFrac);
+      // Mid-palm rear cross section matches fuller metacarpal breadth (-1.54 .. +1.64)
+      const xRear = THREE.MathUtils.lerp(-1.54, 1.64, colFrac);
       const xLocal = THREE.MathUtils.lerp(xRear, dist.x, vSmooth);
 
       // Gentle carpal rear curve (outer edges curve softly backward)
@@ -464,15 +464,15 @@ function buildUnifiedHandGeometry(
 
       // Transverse metacarpal arch (back of hand arches gently higher in middle)
       const archY =
-        (0.13 * Math.sin(colFrac * Math.PI) - 0.05 * (1 - colFrac)) * (1 - v * 0.25);
+        (0.14 * Math.sin(colFrac * Math.PI) - 0.05 * (1 - colFrac)) * (1 - v * 0.25);
 
       // Rear cross-section thickness tapers smoothly to 0 at edges c=0 and c=60
       const edgeEnv = Math.sin(colFrac * Math.PI);
-      const rearHalfH = 0.29 * Math.pow(edgeEnv, 0.58);
+      const rearHalfH = 0.4 * Math.pow(edgeEnv, 0.56);
 
       // Distal half-thickness: finger ovals keep dyOval, webs taper smoothly to 0 at iz = PALM_ROWS
       const webRound = isWebInteriorCol(c)
-        ? Math.sqrt(Math.max(0, 1 - v * v)) * 0.14 * dist.webVal
+        ? Math.sqrt(Math.max(0, 1 - v * v)) * 0.2 * dist.webVal
         : 0;
 
       // Subtle dorsal metacarpal tendon cords fanning gracefully from wrist to each knuckle
@@ -481,7 +481,7 @@ function buildUnifiedHandGeometry(
         const spec = FINGER_LIST[f];
         const tendonX = THREE.MathUtils.lerp(spec.localX * 0.58 + 0.06, spec.localX, v);
         const dxT = xLocal - tendonX;
-        tendonRidge += Math.exp(-(dxT * dxT) / (2 * 0.13 * 0.13));
+        tendonRidge += Math.exp(-(dxT * dxT) / (2 * 0.15 * 0.15));
       }
       tendonRidge =
         Math.min(1, tendonRidge) *
@@ -491,12 +491,12 @@ function buildUnifiedHandGeometry(
 
       // Subtle anatomical knuckle swell just behind the MCP line (v ≈ 0.85..0.96)
       const knuckleHill =
-        dist.knuckleDome * 0.042 * Math.exp(-Math.pow((v - 0.88) / 0.11, 2));
+        dist.knuckleDome * 0.048 * Math.exp(-Math.pow((v - 0.88) / 0.11, 2));
 
       // Gentle palmar hollow & thenar pad
-      const palmarHollow = -0.04 * Math.sin(colFrac * Math.PI) * Math.sin(v * Math.PI);
+      const palmarHollow = -0.045 * Math.sin(colFrac * Math.PI) * Math.sin(v * Math.PI);
       const thenarPad =
-        0.13 *
+        0.17 *
         smoothstep(0.55, 0.92, colFrac) *
         (1 - smoothstep(0.15, 0.75, v)) *
         Math.sin(v * Math.PI);
@@ -505,7 +505,7 @@ function buildUnifiedHandGeometry(
       const halfHDorsal =
         THREE.MathUtils.lerp(rearHalfH, dist.dyOval, vSmooth) +
         webRound +
-        tendonRidge * 0.032 +
+        tendonRidge * 0.036 +
         knuckleHill;
       const halfHPalmar =
         THREE.MathUtils.lerp(rearHalfH * 1.05, dist.dyOval, vSmooth) +
@@ -513,8 +513,8 @@ function buildUnifiedHandGeometry(
         palmarHollow +
         thenarPad;
 
-      // Subtle thumb collar opening along c = 60, iz = 3..9
-      const collarSpread = c === COLS ? 0.21 * thumbOpen : 0;
+      // Smooth thumb collar opening along c = 60, iz = 3..9
+      const collarSpread = c === COLS ? 0.28 * thumbOpen : 0;
       const yDorsal = yCenter + halfHDorsal + collarSpread * 0.85;
       const yPalmar = yCenter - halfHPalmar - collarSpread * 1.15;
 
@@ -640,15 +640,15 @@ function buildUnifiedHandGeometry(
       const uPip = L1 / totalLen;
       const uDip = (L1 + L2) / totalLen;
 
-      // Taper smoothly along anatomical finger silhouette
+      // Taper smoothly along natural human finger silhouette (avoid overly pinched phalanges)
       let rW = spec.baseRadius;
-      const baseTaper = THREE.MathUtils.lerp(1.03, 0.72, Math.pow(u, 0.82));
-      const proxWaist = -0.065 * Math.sin(THREE.MathUtils.clamp(u / uPip, 0, 1) * Math.PI);
+      const baseTaper = THREE.MathUtils.lerp(1.03, 0.78, Math.pow(u, 0.85));
+      const proxWaist = -0.025 * Math.sin(THREE.MathUtils.clamp(u / uPip, 0, 1) * Math.PI);
       const midWaist =
-        -0.055 * Math.sin(THREE.MathUtils.clamp((u - uPip) / (uDip - uPip), 0, 1) * Math.PI);
-      // Gentle anatomical PIP & DIP knuckle contour (subtle 4% definition, zero balls!)
-      const pipSwell = 0.042 * Math.exp(-Math.pow((u - uPip) / 0.055, 2));
-      const dipSwell = 0.03 * Math.exp(-Math.pow((u - uDip) / 0.048, 2));
+        -0.02 * Math.sin(THREE.MathUtils.clamp((u - uPip) / (uDip - uPip), 0, 1) * Math.PI);
+      // Gentle anatomical PIP & DIP knuckle contour (subtle definition, zero balls)
+      const pipSwell = 0.036 * Math.exp(-Math.pow((u - uPip) / 0.06, 2));
+      const dipSwell = 0.024 * Math.exp(-Math.pow((u - uDip) / 0.05, 2));
       rW *= baseTaper + proxWaist + midWaist + pipSwell + dipSwell;
 
       // Almond fingertip dome over distal 15%
@@ -658,7 +658,7 @@ function buildUnifiedHandGeometry(
         tipCap = Math.max(0.02, Math.sqrt(Math.max(0, 1 - kt * kt * 0.985)));
       }
       const finalRW = rW * tipCap;
-      const finalRH = finalRW * THREE.MathUtils.lerp(0.91, 0.8, u);
+      const finalRH = finalRW * THREE.MathUtils.lerp(0.94, 0.85, u);
 
       // Smooth bone skin weights: Palm -> MCP -> PIP -> DIP
       let b0 = spec.mcpBoneIdx;
@@ -707,13 +707,13 @@ function buildUnifiedHandGeometry(
           const uNail = smoothstep(0.82, 0.87, u) * (1 - smoothstep(0.95, 0.99, u));
           const latNail = smoothstep(0.34, 0.65, sy);
           nailVal = uNail * latNail;
-          ly -= 0.01 * nailVal * tipCap;
+          ly -= 0.014 * nailVal * tipCap;
         }
 
         // Convex palmar fingertip pulp pad
         if (u > 0.78 && sy < -0.15) {
           const padArc = Math.sin(THREE.MathUtils.clamp((u - 0.78) / 0.21, 0, 1) * Math.PI);
-          ly -= 0.024 * padArc * Math.abs(sy);
+          ly -= 0.032 * padArc * Math.abs(sy);
         }
 
         const dorsalFold =
@@ -798,20 +798,20 @@ function buildUnifiedHandGeometry(
     const dist = t * thumbTotal;
     const zT = -dist;
 
-    let rW = 0.225 * THREE.MathUtils.lerp(1.16, 0.72, Math.pow(t, 0.82));
+    let rW = 0.345 * THREE.MathUtils.lerp(1.12, 0.78, Math.pow(t, 0.84));
     const uMcp = TL1 / thumbTotal;
     const uIp = (TL1 + TL2) / thumbTotal;
     rW *=
       1.0 +
-      0.035 * Math.exp(-Math.pow((t - uMcp) / 0.06, 2)) +
-      0.025 * Math.exp(-Math.pow((t - uIp) / 0.05, 2));
+      0.03 * Math.exp(-Math.pow((t - uMcp) / 0.06, 2)) +
+      0.022 * Math.exp(-Math.pow((t - uIp) / 0.05, 2));
 
     const tipCap =
       t > 0.84
         ? Math.max(0.02, Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.84) / 0.16, 2) * 0.985)))
         : 1.0;
     const finalRW = rW * tipCap;
-    const finalRH = finalRW * 0.88;
+    const finalRH = finalRW * 0.9;
 
     let b0 = 13;
     let w0 = 1;
@@ -1241,16 +1241,16 @@ function createDefaultPose(side: HandSide): HandPoseState {
   const homes = FINGER_HOME_COORDS[side];
   return {
     x: side === 'left' ? -3.02 : 3.02,
-    y: 1.08,
+    y: 1.12,
     z: 4.18,
     pitch: -0.1,
     yaw: side === 'left' ? -0.025 : 0.025,
     roll: side === 'left' ? -0.04 : 0.04,
     fingers: {
-      pinky: { mcpYaw: 0, mcpPitch: -0.1, pipPitch: -0.46, dipPitch: -0.32, tipX: homes.pinky.x, tipY: 0.2, tipZ: homes.pinky.z },
-      ring: { mcpYaw: 0, mcpPitch: -0.12, pipPitch: -0.5, dipPitch: -0.34, tipX: homes.ring.x, tipY: 0.2, tipZ: homes.ring.z },
-      middle: { mcpYaw: 0, mcpPitch: -0.13, pipPitch: -0.52, dipPitch: -0.36, tipX: homes.middle.x, tipY: 0.2, tipZ: homes.middle.z },
-      index: { mcpYaw: 0, mcpPitch: -0.12, pipPitch: -0.48, dipPitch: -0.33, tipX: homes.index.x, tipY: 0.2, tipZ: homes.index.z },
+      pinky: { mcpYaw: 0, mcpPitch: -0.1, pipPitch: -0.46, dipPitch: -0.32, tipX: homes.pinky.x, tipY: 0.24, tipZ: homes.pinky.z },
+      ring: { mcpYaw: 0, mcpPitch: -0.12, pipPitch: -0.5, dipPitch: -0.34, tipX: homes.ring.x, tipY: 0.24, tipZ: homes.ring.z },
+      middle: { mcpYaw: 0, mcpPitch: -0.13, pipPitch: -0.52, dipPitch: -0.36, tipX: homes.middle.x, tipY: 0.24, tipZ: homes.middle.z },
+      index: { mcpYaw: 0, mcpPitch: -0.12, pipPitch: -0.48, dipPitch: -0.33, tipX: homes.index.x, tipY: 0.24, tipZ: homes.index.z },
     },
   };
 }
@@ -1302,7 +1302,7 @@ export function createArticulatedHand3D(
     pipBone.add(dipBone);
 
     const tipMarker = new THREE.Object3D();
-    tipMarker.position.set(0, -spec.baseRadius * 0.25, -spec.distLen * 0.96);
+    tipMarker.position.set(0, -spec.baseRadius * 0.38, -spec.distLen * 0.96);
     dipBone.add(tipMarker);
 
     bones.push(mcpBone, pipBone, dipBone);
@@ -1319,7 +1319,7 @@ export function createArticulatedHand3D(
   }
 
   // Bones 13..15: Naturally posed thumb angled gently forward-inward over spacebar
-  const thumbCmcPos = new THREE.Vector3(1.48 * s, -0.14, -1.06);
+  const thumbCmcPos = new THREE.Vector3(1.62 * s, -0.16, -1.06);
   const thumbCmcEuler = new THREE.Euler(-0.14, -0.34 * s, 0.28 * s, 'XYZ');
   const thumbCmcQuat = new THREE.Quaternion().setFromEuler(thumbCmcEuler);
 
@@ -1468,6 +1468,10 @@ export interface KinematicsSolveInput {
   demoStrikePhase: number;
   tapImpact: number;
   dt: number;
+  /** When keyboard is hidden, accentuate row/column posture so movements read unmistakably */
+  airClearance?: boolean;
+  /** Current demo beat duration in ms; scales joint responsiveness cleanly down to ~150ms/beat */
+  tempoMs?: number;
 }
 
 export interface ActiveFingerContact {
@@ -1575,6 +1579,12 @@ export function stepHandKinematics3D(
   const s = rig.side === 'left' ? 1 : -1;
   const homes = FINGER_HOME_COORDS[rig.side];
   const liftScale = THREE.MathUtils.clamp(input.motionAmp, 1.0, 1.8);
+  const air = Boolean(input.airClearance);
+  // Scale kinematic responsiveness cleanly when demo speeds up toward conditioned reflex (<220ms/beat)
+  // and boost further when synchronously mirroring real user keystrokes
+  const tempoSpeedMult = input.tempoMs
+    ? THREE.MathUtils.clamp(360 / Math.max(120, input.tempoMs), 1.0, 2.2)
+    : 1.0;
 
   const breathe = Math.sin(input.elapsed * 1.4 + (rig.side === 'left' ? 0 : 0.9));
 
@@ -1611,31 +1621,35 @@ export function stepHandKinematics3D(
 
     const isPressing = input.pressedKey === spec.key;
     strikeAmount = isPressing ? 1.0 : Math.max(input.tapImpact, input.demoStrikePhase);
-    preLiftAmount = isPressing ? 0.0 : Math.max(0, 1.0 - strikeAmount * 1.45);
+    preLiftAmount = isPressing ? 0.0 : Math.max(0, 1.0 - strikeAmount * 1.4);
 
-    // Natural whole-palm glide so fingers maintain comfortable anatomical curvature
-    tgtPalmX += dxKey * 0.48;
-    tgtPalmZ += dzKey * 0.46;
+    // Expressive whole-palm glide — accentuated in pure-air mode so row & column shifts read immediately without a keyboard
+    tgtPalmX += dxKey * (air ? 0.68 : 0.5);
+    tgtPalmZ += dzKey * (air ? 0.72 : 0.5);
 
     if (spec.row === 'top') {
-      tgtPalmY += 0.05 - strikeAmount * 0.05;
-      tgtPalmPitch -= 0.03 + strikeAmount * 0.03;
+      // Top row: whole palm extends forward and tilts slightly flat, finger stretches forward-up
+      tgtPalmY += (air ? 0.08 : 0.05) - strikeAmount * 0.06;
+      tgtPalmPitch -= (air ? 0.085 : 0.035) + strikeAmount * 0.035;
     } else if (spec.row === 'bot') {
-      tgtPalmY += 0.1 - strikeAmount * 0.04;
-      tgtPalmPitch += 0.07;
+      // Bottom row: whole palm retracts and arches higher while flexing wrist so active finger unmistakably tucks under
+      tgtPalmY += (air ? 0.25 : 0.12) - strikeAmount * 0.05;
+      tgtPalmPitch += air ? 0.165 : 0.08;
     } else {
-      tgtPalmY += 0.01 - strikeAmount * 0.05;
+      // Home row: calm anchored palm level, pure vertical tap
+      tgtPalmY += 0.01 - strikeAmount * 0.06;
     }
 
     if (spec.isInnerBridge) {
-      tgtPalmYaw += -0.1 * s;
-      tgtPalmRoll += 0.1 * s;
+      // Inner bridge column (T/G/B/Y/H/N): clear medial sweep + slight wrist pronation toward centerline
+      tgtPalmYaw += (air ? -0.17 : -0.11) * s;
+      tgtPalmRoll += (air ? 0.15 : 0.1) * s;
     } else {
       const rollBias: Record<FingerSlot, number> = {
-        pinky: -0.09 * s,
-        ring: -0.03 * s,
+        pinky: -0.095 * s,
+        ring: -0.035 * s,
         middle: 0.01 * s,
-        index: 0.05 * s,
+        index: 0.055 * s,
       };
       tgtPalmRoll += rollBias[spec.finger];
     }
@@ -1645,14 +1659,17 @@ export function stepHandKinematics3D(
     const lookCoord = KEY_3D_COORDS[lookSpec.key];
     const homeCoord = homes[lookSpec.finger];
     if (lookCoord) {
-      tgtPalmX += (lookCoord.x - homeCoord.x) * 0.24;
-      tgtPalmZ += (lookCoord.z - homeCoord.z) * 0.22;
+      tgtPalmX += (lookCoord.x - homeCoord.x) * (air ? 0.34 : 0.24);
+      tgtPalmZ += (lookCoord.z - homeCoord.z) * (air ? 0.34 : 0.22);
     }
     tgtPalmY += 0.03;
   }
 
+  const isUserPressing = Boolean(input.pressedKey && spec && spec.hand === rig.side);
+  const kSpeedMult = isUserPressing ? Math.max(tempoSpeedMult, 2.3) : tempoSpeedMult;
+
   const st = rig.state;
-  const lambdaPalm = 12.5;
+  const lambdaPalm = 13.5 * kSpeedMult;
   st.x = THREE.MathUtils.damp(st.x, tgtPalmX, lambdaPalm, input.dt);
   st.y = THREE.MathUtils.damp(st.y, tgtPalmY, lambdaPalm, input.dt);
   st.z = THREE.MathUtils.damp(st.z, tgtPalmZ, lambdaPalm, input.dt);
@@ -1671,8 +1688,8 @@ export function stepHandKinematics3D(
   _palmQuatInv.copy(_palmQuat).invert();
 
   const activeIdx = activeFinger ? FINGER_ORDER.indexOf(activeFinger) : -1;
-  const lambdaTip = 19.0;
-  const lambdaAccent = 13.0;
+  const lambdaTip = 21.0 * kSpeedMult;
+  const lambdaAccent = 15.0 * kSpeedMult;
 
   for (let i = 0; i < FINGER_ORDER.length; i++) {
     const slot = FINGER_ORDER[i];
@@ -1680,50 +1697,58 @@ export function stepHandKinematics3D(
     const fSpec = FINGER_SPECS[slot];
     const home = homes[slot];
 
-    // Resting fingers sit calmly and naturally poised close to their home keys
+    // Resting fingers sit calmly and naturally poised close to their home line
     let tgtTipX = home.x;
     let tgtTipZ = home.z;
-    let tgtTipY = 0.16 + breathe * 0.012;
+    let tgtTipY = 0.22 + breathe * 0.012;
     let touchNow = 0;
 
     if (spec && spec.hand === rig.side && slot === spec.finger) {
       const keyCoord = KEY_3D_COORDS[spec.key];
       if (keyCoord) {
-        tgtTipX = keyCoord.x;
-        tgtTipZ = keyCoord.z;
-        const hoverPeak = 0.28 + 0.2 * liftScale;
-        const pressY = -0.04;
+        const extraAirZ = air
+          ? spec.row === 'top'
+            ? -0.26
+            : spec.row === 'bot'
+            ? 0.24
+            : 0.0
+          : 0.0;
+        const extraAirX = air && spec.isInnerBridge ? 0.24 * s : 0.0;
+        tgtTipX = keyCoord.x + extraAirX;
+        tgtTipZ = keyCoord.z + extraAirZ;
+        const hoverPeak = (spec.row === 'top' && air ? 0.46 : 0.32) + 0.22 * liftScale;
+        const pressY = 0.02;
         tgtTipY = THREE.MathUtils.lerp(
-          0.22 + preLiftAmount * (hoverPeak - 0.22),
+          0.26 + preLiftAmount * (hoverPeak - 0.26),
           pressY,
           strikeAmount
         );
-        touchNow = Math.max(0, (strikeAmount - 0.45) / 0.55);
+        touchNow = Math.max(0, (strikeAmount - 0.4) / 0.6);
 
         if (outContact) {
           outContact.active = true;
-          outContact.x = keyCoord.x;
+          outContact.x = tgtTipX;
           outContact.y = -0.04;
-          outContact.z = keyCoord.z;
+          outContact.z = tgtTipZ;
           outContact.intensity = touchNow;
         }
       }
     } else if (lookSpec && lookSpec.hand === rig.side && slot === lookSpec.finger) {
       const lookCoord = KEY_3D_COORDS[lookSpec.key];
       if (lookCoord) {
-        tgtTipX = THREE.MathUtils.lerp(home.x, lookCoord.x, 0.52);
-        tgtTipZ = THREE.MathUtils.lerp(home.z, lookCoord.z, 0.52);
-        tgtTipY = 0.26;
+        tgtTipX = THREE.MathUtils.lerp(home.x, lookCoord.x, 0.54);
+        tgtTipZ = THREE.MathUtils.lerp(home.z, lookCoord.z, 0.54);
+        tgtTipY = 0.28;
       }
     } else if (spec && spec.hand === rig.side && activeIdx >= 0) {
       const dist = Math.abs(i - activeIdx);
-      const couple = dist === 1 ? 0.22 : dist === 2 ? 0.07 : 0.02;
+      const couple = dist === 1 ? 0.24 : dist === 2 ? 0.08 : 0.02;
       const keyCoord = KEY_3D_COORDS[spec.key];
       if (keyCoord) {
-        tgtTipX += (keyCoord.x - homes[spec.finger].x) * couple * 0.35;
-        tgtTipZ += (keyCoord.z - homes[spec.finger].z) * couple * 0.35;
+        tgtTipX += (keyCoord.x - homes[spec.finger].x) * couple * 0.36;
+        tgtTipZ += (keyCoord.z - homes[spec.finger].z) * couple * 0.36;
       }
-      tgtTipY += (0.09 * couple + preLiftAmount * 0.08 * couple) * liftScale;
+      tgtTipY += (0.09 * couple + preLiftAmount * 0.09 * couple) * liftScale;
     }
 
     const cur = st.fingers[slot];

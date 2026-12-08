@@ -298,6 +298,80 @@ class DojoSynth {
       overtone.stop(start + sustain + 0.04);
     });
   }
+
+  /**
+   * Non-linguistic spatial-kinetic acoustic pulse for pure muscle-memory training.
+   * Encodes hand (left/right stereo panning), vertical stretch (pentatonic pitch band),
+   * finger slot (subtle timbre), and same-finger recoil resistance without any speech/letters.
+   */
+  public playKineticVector(opts: {
+    hand: 'left' | 'right';
+    fingerRank: 1 | 2 | 3 | 4; // 1=index .. 4=pinky
+    row: 'top' | 'home' | 'bot';
+    isInnerBridge: boolean;
+    isSfbRecoil: boolean;
+    isMotifComplete: boolean;
+  }): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Spatial pitch mapping (pentatonic intervals): upper stretch = bright high, home = warm center, lower curl = grounded low
+    const rowBaseHz = opts.row === 'top' ? 493.88 : opts.row === 'home' ? 329.63 : 220.0;
+    // Slight finger spread so adjacent fingers sound naturally distinct (like marimba bars)
+    const fingerMult =
+      opts.fingerRank === 1 ? 1.0 : opts.fingerRank === 2 ? 1.122 : opts.fingerRank === 3 ? 1.26 : 1.414;
+    const bridgeShift = opts.isInnerBridge ? 0.943 : 1.0;
+    const hz = rowBaseHz * fingerMult * bridgeShift;
+
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = opts.isMotifComplete ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(hz, now);
+    if (opts.isSfbRecoil) {
+      // Subtle upward elastic tension inflection for same-finger recoil resistance
+      osc.frequency.exponentialRampToValueAtTime(hz * 1.08, now + 0.048);
+    }
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(opts.row === 'top' ? 2200 : opts.row === 'home' ? 1400 : 900, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+
+    const decay = opts.isMotifComplete ? 0.22 : 0.12;
+    const peak = opts.isMotifComplete ? 0.09 : 0.065;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + decay);
+
+    // Stereo panning reinforces left-hand vs right-hand proprioception without words
+    if (typeof ctx.createStereoPanner === 'function') {
+      const panner = ctx.createStereoPanner();
+      const panDepth = 0.28 + opts.fingerRank * 0.12; // index ~0.40, pinky ~0.76
+      panner.pan.setValueAtTime(opts.hand === 'left' ? -panDepth : panDepth, now);
+      osc.connect(filter).connect(gain).connect(panner).connect(ctx.destination);
+    } else {
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+    }
+
+    osc.start(now);
+    osc.stop(now + decay + 0.02);
+
+    // Optional soft woody double-tick when hitting a same-finger recoil step
+    if (opts.isSfbRecoil) {
+      const tickOsc = ctx.createOscillator();
+      const tickGain = ctx.createGain();
+      tickOsc.type = 'triangle';
+      tickOsc.frequency.setValueAtTime(195, now);
+      tickOsc.frequency.exponentialRampToValueAtTime(98, now + 0.026);
+      tickGain.gain.setValueAtTime(0.045, now);
+      tickGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.03);
+      tickOsc.connect(tickGain).connect(ctx.destination);
+      tickOsc.start(now);
+      tickOsc.stop(now + 0.035);
+    }
+  }
 }
 
 export const synth = new DojoSynth();

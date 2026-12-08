@@ -95,6 +95,18 @@ export interface Hand3DSceneState {
   warmActiveFinger: boolean;
   midPalmFade: boolean;
   demoAutoPulse: boolean;
+  hideKeyLegends?: boolean;
+  /** Optional independently tracked live user keys for synchronous bimanual feedback */
+  pressedLeftKey?: string | null;
+  pressedRightKey?: string | null;
+  /** Whether to draw floor contact ripple circles/dots (default true; false disables extra plane anchors) */
+  showContactRipple?: boolean;
+  /** Whether to draw key-to-key fingertip connecting trail ribbon (default true; false disables extra connecting anchors) */
+  showFingertipTrail?: boolean;
+  /** Optional externally synchronized strike wave [0..1] for continuous beat-locked choreography */
+  demoStrikePhase?: number;
+  /** Current demo beat duration in ms to scale hand joint responsiveness */
+  tempoMs?: number;
 }
 
 export interface CameraTelemetry {
@@ -169,6 +181,8 @@ export class Hand3DSceneController {
   private leftHandShadow: THREE.Mesh;
   private rightHandShadow: THREE.Mesh;
   private handShadowMat: THREE.MeshBasicMaterial;
+  private airRowLines: THREE.LineSegments;
+  private airRowMat: THREE.LineBasicMaterial;
   private rippleSmoothX = 0;
   private rippleSmoothZ = 0;
   private rippleSmoothIntensity = 0;
@@ -436,6 +450,31 @@ export class Hand3DSceneController {
     this.keycapGroup = this.buildKeycaps3D();
     this.scene.add(this.keycapGroup);
 
+    // 7b. Ultra-subtle 3-band spatial depth reference hairlines + center seam for No-Keyboard ("air") mode
+    // Gives peripheral vision an instant spatial baseline (Top / Home / Bot) without drawing any keyboard!
+    const airVerts: number[] = [
+      // Home resting ridge (slightly more distinct)
+      -5.3, -0.228, 0.0, 5.3, -0.228, 0.0,
+      // Upper reach depth hairline
+      -5.3, -0.228, -1.24, 5.3, -0.228, -1.24,
+      // Lower tuck depth hairline
+      -5.3, -0.228, 1.24, 5.3, -0.228, 1.24,
+      // Soft center hand-gap tick
+      0.0, -0.228, -1.45, 0.0, -0.228, 1.45,
+    ];
+    const airGeo = this.trackGeo(new THREE.BufferGeometry());
+    airGeo.setAttribute('position', new THREE.Float32BufferAttribute(airVerts, 3));
+    this.airRowMat = this.trackMat(
+      new THREE.LineBasicMaterial({
+        color: 0x7a92a8,
+        transparent: true,
+        opacity: 0.22,
+      })
+    );
+    this.airRowLines = new THREE.LineSegments(airGeo, this.airRowMat);
+    this.airRowLines.visible = initialState.deskMode === 'air';
+    this.scene.add(this.airRowLines);
+
     // 8. Articulated 3D Left & Right Hands (mid-palm forward fade + exact Finger IK)
     this.leftHand = createArticulatedHand3D(
       'left',
@@ -636,6 +675,7 @@ export class Hand3DSceneController {
     const prevTheme = this.state.theme;
     const prevStyle = this.state.style;
     const prevDesk = this.state.deskMode;
+    const prevHideLegends = this.state.hideKeyLegends;
     const prevOpacity = this.state.opacity;
     const prevWarm = this.state.warmActiveFinger;
     const prevFade = this.state.midPalmFade;
@@ -645,7 +685,7 @@ export class Hand3DSceneController {
     if (this.state.theme !== prevTheme) {
       this.applyTheme(this.state.theme);
     }
-    if (this.state.deskMode !== prevDesk) {
+    if (this.state.deskMode !== prevDesk || this.state.hideKeyLegends !== prevHideLegends) {
       this.applyDeskMode(this.state.deskMode);
     }
     if (
@@ -730,9 +770,13 @@ export class Hand3DSceneController {
 
     this.handShadowMat.color.setHex(isNight ? 0x04070c : 0x6f6457);
     this.handShadowMat.opacity = isNight ? 0.28 : 0.14;
+
+    this.airRowMat.color.setHex(isNight ? 0x7c95ac : 0x7d7060);
+    this.airRowMat.opacity = isNight ? 0.22 : 0.24;
   }
 
   private applyDeskMode(mode: DeskMode3D): void {
+    this.airRowLines.visible = mode === 'air';
     if (mode === 'air') {
       this.keycapGroup.visible = false;
       return;
@@ -747,7 +791,7 @@ export class Hand3DSceneController {
     for (const cap of this.keycaps) {
       cap.mesh.visible = !isPhantom;
       cap.outline.visible = true;
-      cap.legendPlane.visible = true;
+      cap.legendPlane.visible = !this.state.hideKeyLegends;
       cap.legendMat.opacity = cap.isDisabled
         ? 0.14
         : isPhantom
@@ -882,17 +926,34 @@ export class Hand3DSceneController {
     this.tapImpactLeft = THREE.MathUtils.damp(this.tapImpactLeft, 0, 10.5, dt);
     this.tapImpactRight = THREE.MathUtils.damp(this.tapImpactRight, 0, 10.5, dt);
 
-    // 3. Rhythmic anticipatory strike wave
-    const cycle = (this.elapsed * (this.state.demoAutoPulse ? 1.48 : 1.0)) % 1.0;
+    // 3. Rhythmic anticipatory strike wave (use external beat-locked wave if provided)
     let demoWave = 0;
-    if (cycle > 0.46 && cycle < 0.84) {
-      const p = (cycle - 0.46) / 0.38;
-      demoWave = Math.sin(p * Math.PI);
+    if (typeof this.state.demoStrikePhase === 'number') {
+      demoWave = this.state.demoStrikePhase;
+    } else {
+      const cycle = (this.elapsed * (this.state.demoAutoPulse ? 1.48 : 1.0)) % 1.0;
+      if (cycle > 0.46 && cycle < 0.84) {
+        const p = (cycle - 0.46) / 0.38;
+        demoWave = Math.sin(p * Math.PI);
+      }
     }
 
     const targetSpec = this.state.targetKey ? KEY_BIOMECHANICS[this.state.targetKey] : undefined;
     const lookSpec = this.state.lookaheadKey ? KEY_BIOMECHANICS[this.state.lookaheadKey] : undefined;
     const pressedSpec = this.state.pressedKey ? KEY_BIOMECHANICS[this.state.pressedKey] : undefined;
+    const leftPressedKey =
+      this.state.pressedLeftKey !== undefined
+        ? this.state.pressedLeftKey
+        : pressedSpec?.hand === 'left'
+        ? pressedSpec.key
+        : null;
+    const rightPressedKey =
+      this.state.pressedRightKey !== undefined
+        ? this.state.pressedRightKey
+        : pressedSpec?.hand === 'right'
+        ? pressedSpec.key
+        : null;
+    const isAirMode = this.state.deskMode === 'air';
 
     // 4. Step exact 3-joint Finger IK for both hands
     stepHandKinematics3D(
@@ -900,12 +961,14 @@ export class Hand3DSceneController {
       {
         targetKey: targetSpec?.hand === 'left' ? targetSpec.key : null,
         lookaheadKey: lookSpec?.hand === 'left' ? lookSpec.key : null,
-        pressedKey: pressedSpec?.hand === 'left' ? pressedSpec.key : null,
+        pressedKey: leftPressedKey,
         elapsed: this.elapsed,
         motionAmp: this.state.motionAmp,
         demoStrikePhase: demoWave,
         tapImpact: this.tapImpactLeft,
         dt,
+        airClearance: isAirMode,
+        tempoMs: this.state.tempoMs,
       },
       this._contactLeft
     );
@@ -915,12 +978,14 @@ export class Hand3DSceneController {
       {
         targetKey: targetSpec?.hand === 'right' ? targetSpec.key : null,
         lookaheadKey: lookSpec?.hand === 'right' ? lookSpec.key : null,
-        pressedKey: pressedSpec?.hand === 'right' ? pressedSpec.key : null,
+        pressedKey: rightPressedKey,
         elapsed: this.elapsed,
         motionAmp: this.state.motionAmp,
         demoStrikePhase: demoWave,
         tapImpact: this.tapImpactRight,
         dt,
+        airClearance: isAirMode,
+        tempoMs: this.state.tempoMs,
       },
       this._contactRight
     );
@@ -948,13 +1013,13 @@ export class Hand3DSceneController {
     this.leftHandShadow.position.set(this.leftHand.state.x, -0.24, this.leftHand.state.z - 3.0);
     this.rightHandShadow.position.set(this.rightHand.state.x, -0.24, this.rightHand.state.z - 3.0);
 
-    // 5. Subtle contact ripple ring right where fingertip touches the invisible air plane
+    // 5. Optional subtle contact ripple ring (disabled when showContactRipple === false)
     const activeContact = this._contactLeft.active
       ? this._contactLeft
       : this._contactRight.active
         ? this._contactRight
         : null;
-    if (activeContact && this.state.deskMode === 'air') {
+    if (activeContact && this.state.deskMode === 'air' && this.state.showContactRipple !== false) {
       this.rippleSmoothX = THREE.MathUtils.damp(this.rippleSmoothX, activeContact.x, 18, dt);
       this.rippleSmoothZ = THREE.MathUtils.damp(this.rippleSmoothZ, activeContact.z, 18, dt);
       this.rippleSmoothIntensity = THREE.MathUtils.damp(
@@ -979,15 +1044,13 @@ export class Hand3DSceneController {
 
     // 6. Physical keycap depression in kinetic_keys mode
     if (this.state.deskMode === 'kinetic_keys') {
-      const strikeKey = this.state.pressedKey ?? (demoWave > 0.45 ? this.state.targetKey : null);
+      const userPressed = leftPressedKey ?? rightPressedKey;
+      const strikeKey = userPressed ?? (demoWave > 0.45 ? this.state.targetKey : null);
       for (const cap of this.keycaps) {
-        const isDepressed = cap.key === strikeKey;
-        const targetPress = isDepressed
-          ? this.state.pressedKey === cap.key
-            ? 1.0
-            : demoWave
-          : 0.0;
-        cap.currentPress = THREE.MathUtils.damp(cap.currentPress, targetPress, 18.0, dt);
+        const isUserDepressed = cap.key === leftPressedKey || cap.key === rightPressedKey;
+        const isDepressed = isUserDepressed || cap.key === strikeKey;
+        const targetPress = isDepressed ? (isUserDepressed ? 1.0 : demoWave) : 0.0;
+        cap.currentPress = THREE.MathUtils.damp(cap.currentPress, targetPress, 20.0, dt);
         const y = cap.baseY - cap.currentPress * 0.14;
         cap.mesh.position.y = y;
         cap.outline.position.y = y;
@@ -995,7 +1058,7 @@ export class Hand3DSceneController {
       }
     }
 
-    // 7. 3D fingertip motion trail (prominent in tendon_kinetic)
+    // 7. 3D fingertip motion trail (disabled cleanly when showFingertipTrail === false)
     this.updateFingertipTrail(targetSpec?.hand ?? null, targetSpec?.finger ?? null, dt);
 
     // 8. Render frame
@@ -1027,11 +1090,17 @@ export class Hand3DSceneController {
     activeFinger: 'pinky' | 'ring' | 'middle' | 'index' | null,
     dt: number
   ): void {
-    const showTrail = this.state.style === 'tendon_kinetic' && activeHand && activeFinger;
-    const targetOpacity = showTrail ? 0.62 * Math.max(0.45, this.state.opacity) : 0.0;
+    const hasActiveTarget = activeHand !== null && activeFinger !== null;
+    const showTrail =
+      this.state.showFingertipTrail !== false &&
+      (this.state.style === 'tendon_kinetic' || this.state.deskMode === 'air') &&
+      hasActiveTarget;
+    this.trailLine.visible = showTrail || this.trailMat.opacity > 0.005;
+    const baseOp = this.state.style === 'tendon_kinetic' ? 0.62 : 0.34;
+    const targetOpacity = showTrail ? baseOp * Math.max(0.45, this.state.opacity) : 0.0;
     this.trailMat.opacity = THREE.MathUtils.damp(this.trailMat.opacity, targetOpacity, 10, dt);
 
-    if (!showTrail) {
+    if (!showTrail || !activeHand || !activeFinger) {
       this.trailFilled = false;
       return;
     }

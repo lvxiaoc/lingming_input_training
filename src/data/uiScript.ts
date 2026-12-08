@@ -623,6 +623,16 @@ const CHAR_MAP: Record<string, string> = {
   勁: '劲',
   縫: '缝',
   帶: '带',
+  幾: '几',
+  業: '业',
+  鄰: '邻',
+  牽: '牵',
+  給: '给',
+  淺: '浅',
+  誌: '志',
+  嘗: '尝',
+  賴: '赖',
+  勸: '劝',
 };
 
 const MNEMONIC_PROSE_TOKENS: Array<[string, string]> = [

@@ -19,6 +19,7 @@ import {
   LINGMING_CHAR_SPLITS,
   LINGMING_ROOT_MAP,
 } from '../data/lingming';
+import { getExtendedLingmingMap } from '../data/lingmingExtendedSplits';
 import { LINGMING_SHORT_CODES } from '../data/lingmingShortCodes';
 import { ALL_DRILL_CHARS } from '../data/drillLexicon';
 import { HUANGTING_CHAR_MAP } from '../data/huangtingjing';
@@ -193,6 +194,21 @@ function buildUnifiedLexicon(): Map<string, UnifiedCharBreakdown> {
       }
     }
   };
+
+  // Priority 0: Complete 6,722 everyday Simplified & Traditional Hanzi from official Lingming tables
+  for (const [char, ext] of getExtendedLingmingMap().entries()) {
+    const encoded = encodeLingmingRoots(ext.roots);
+    upsert({
+      char,
+      code: encoded.code,
+      shortCode: ext.shortCode,
+      roots: ext.roots,
+      rootCodes: ext.roots.map((r) => LINGMING_ROOT_MAP.get(r)?.ma || ''),
+      script: ext.script,
+      isHardSplit: ext.roots.length >= 3,
+      sourcePriority: 0,
+    });
+  }
 
   // Priority 1: LINGMING_CHAR_SPLITS
   for (const [char, roots] of LINGMING_CHAR_SPLITS) {
