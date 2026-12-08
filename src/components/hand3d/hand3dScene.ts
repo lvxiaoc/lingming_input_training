@@ -36,10 +36,10 @@ export const CAMERA_PRESETS: CameraPresetSpec[] = [
   {
     id: 'first_person',
     label: '第一視角',
-    shortDesc: '共焦余光 · 掌中漸透、指尖最清，自然落於字心下方',
-    position: [0, 6.4, 13.6],
-    target: [0, 0.45, -1.6],
-    fov: 36,
+    shortDesc: '坐姿平視 · 目標居中、雙掌自然落於視線下方餘光區',
+    position: [0, 5.05, 13.9],
+    target: [0, 1.85, -0.8],
+    fov: 35,
   },
   {
     id: 'over_shoulder',
@@ -263,7 +263,7 @@ export class Hand3DSceneController {
 
     // 2. Scene, Fog & Studio IBL
     this.scene = new THREE.Scene();
-    this.fog = new THREE.FogExp2(0x0c1118, 0.02);
+    this.fog = new THREE.FogExp2(0x0c1118, 0.028);
     this.scene.fog = this.fog;
 
     if (!this.isSoftwareGl) {
@@ -324,7 +324,7 @@ export class Hand3DSceneController {
     this.scene.add(this.fillLight);
 
     // 5. Shared Vanishing-Point Desk & Perspective Corridor
-    const deskGeo = this.trackGeo(new THREE.PlaneGeometry(76, 76));
+    const deskGeo = this.trackGeo(new THREE.PlaneGeometry(240, 240));
     deskGeo.rotateX(-Math.PI / 2);
     this.deskMat = this.trackMat(
       new THREE.MeshStandardMaterial({
@@ -732,7 +732,7 @@ export class Hand3DSceneController {
     const bgColor = isNight ? 0x0b1017 : 0xf1ece3;
     this.scene.background = new THREE.Color(bgColor);
     this.fog.color.setHex(bgColor);
-    this.fog.density = isNight ? 0.02 : 0.017;
+    this.fog.density = isNight ? 0.028 : 0.024;
 
     this.deskMat.color.setHex(isNight ? 0x0e141c : 0xeae3d7);
     this.deskMat.roughness = isNight ? 0.88 : 0.92;

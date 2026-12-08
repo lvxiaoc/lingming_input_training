@@ -1507,12 +1507,12 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
             </div>
           </div>
 
-          {/* Centered Pure Focal Glyph Stage (Fixed serene coordinate with zero vertical jump when chrome fades) */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col items-center pt-28 sm:pt-[122px] px-6">
+          {/* Centered Pure Focal Glyph Stage (Target centered comfortably, hands resting in lower field) */}
+          <div className="pointer-events-none absolute inset-x-0 top-[29%] sm:top-[30%] z-10 flex flex-col items-center px-6">
 
             {/* Dominant Visual Focal Anchor */}
             {currentUnit && !isMultiCharUnit ? (
-              <div className="mt-3 flex items-baseline justify-center gap-6">
+              <div className="flex items-baseline justify-center gap-6">
                 <div
                   className={`font-display text-7xl sm:text-8xl leading-none font-normal tracking-tight transition-transform duration-150 ${
                     missPulse
