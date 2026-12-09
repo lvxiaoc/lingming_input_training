@@ -178,6 +178,12 @@ export interface FingerBoneRig {
   tipMarker: THREE.Object3D;
   accentWeight: number;
   touchWeight: number;
+  /** -1 = bottom curl, 0 = home drop, +1 = top forward push */
+  rowSign: number;
+  /** Traveling force wave front [0..1] along dorsal tendon -> fingertip */
+  chargeWave: number;
+  /** Overall kinetic energy flow intensity [0..1] */
+  energyStrength: number;
 }
 
 export interface FingerAngles {
@@ -227,6 +233,7 @@ interface MeshBuilderBuffers {
   skinWeights: number[];
   progress: number[];
   fingerIds: number[];
+  tendonFingerIds: number[];
   creases: number[];
   ridges: number[];
   nailMask: number[];
@@ -240,6 +247,7 @@ function createBuffers(): MeshBuilderBuffers {
     skinWeights: [],
     progress: [],
     fingerIds: [],
+    tendonFingerIds: [],
     creases: [],
     ridges: [],
     nailMask: [],
@@ -259,7 +267,8 @@ function pushVertex(
   fingerId: number,
   crease: number,
   ridge: number,
-  nail = 0
+  nail = 0,
+  tendonFingerId = fingerId
 ): number {
   const idx = buf.positions.length / 3;
   const sum = w0 + w1;
@@ -270,6 +279,7 @@ function pushVertex(
   buf.skinWeights.push(nw0, nw1, 0, 0);
   buf.progress.push(prog);
   buf.fingerIds.push(fingerId);
+  buf.tendonFingerIds.push(tendonFingerId);
   buf.creases.push(crease);
   buf.ridges.push(ridge);
   buf.nailMask.push(nail);
@@ -477,12 +487,20 @@ function buildUnifiedHandGeometry(
 
       // Subtle dorsal metacarpal tendon cords fanning gracefully from wrist to each knuckle
       let tendonRidge = 0;
+      let bestTendonFinger = -1;
+      let bestTendonStrength = 0;
       for (let f = 0; f < 4; f++) {
         const spec = FINGER_LIST[f];
         const tendonX = THREE.MathUtils.lerp(spec.localX * 0.58 + 0.06, spec.localX, v);
         const dxT = xLocal - tendonX;
-        tendonRidge += Math.exp(-(dxT * dxT) / (2 * 0.15 * 0.15));
+        const tVal = Math.exp(-(dxT * dxT) / (2 * 0.16 * 0.16));
+        tendonRidge += tVal;
+        if (tVal > bestTendonStrength) {
+          bestTendonStrength = tVal;
+          bestTendonFinger = spec.fingerIdx;
+        }
       }
+      const dorsalTendonOwner = bestTendonStrength > 0.24 ? bestTendonFinger : -1;
       tendonRidge =
         Math.min(1, tendonRidge) *
         smoothstep(0.05, 0.72, v) *
@@ -552,7 +570,9 @@ function buildUnifiedHandGeometry(
           prog,
           -1,
           Math.max(dorsalCrease, palmarCrease),
-          tendonRidge * 0.6
+          tendonRidge * 0.6,
+          0,
+          dorsalTendonOwner
         );
         dGrid[iz][c] = idx;
         pGrid[iz][c] = idx;
@@ -569,7 +589,9 @@ function buildUnifiedHandGeometry(
           prog,
           -1,
           dorsalCrease,
-          tendonRidge
+          tendonRidge,
+          0,
+          dorsalTendonOwner
         );
         pGrid[iz][c] = pushVertex(
           buf,
@@ -583,7 +605,9 @@ function buildUnifiedHandGeometry(
           prog,
           -1,
           palmarCrease,
-          0
+          0,
+          0,
+          -1
         );
       }
     }
@@ -913,6 +937,7 @@ function buildUnifiedHandGeometry(
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(buf.skinWeights, 4));
   geo.setAttribute('aProgress', new THREE.Float32BufferAttribute(buf.progress, 1));
   geo.setAttribute('aFingerId', new THREE.Float32BufferAttribute(buf.fingerIds, 1));
+  geo.setAttribute('aTendonFingerId', new THREE.Float32BufferAttribute(buf.tendonFingerIds, 1));
   geo.setAttribute('aCrease', new THREE.Float32BufferAttribute(buf.creases, 1));
   geo.setAttribute('aRidge', new THREE.Float32BufferAttribute(buf.ridges, 1));
   geo.setAttribute('aNail', new THREE.Float32BufferAttribute(buf.nailMask, 1));
@@ -968,6 +993,26 @@ export interface FineArtPalette {
   contourStrength: number;
   sssStrength: number;
   ridgeGlow: number;
+}
+
+/**
+ * Pre-linguistic directional force-flow colors shared across hand shader, cross-finger arcs, and impact ripples:
+ * - Top row (forward push): Luminous Cyan-Jade
+ * - Home row (grounded drop): Warm Amber-Gold
+ * - Bottom row (inward curl): Coral-Vermilion
+ */
+export function getRowEnergyHex(
+  row: 'top' | 'home' | 'bot',
+  theme: Hand3DTheme
+): { core: number; lit: number } {
+  const isNight = theme === 'night';
+  if (row === 'top') {
+    return isNight ? { core: 0x4fd4e8, lit: 0xc9fbff } : { core: 0x107d94, lit: 0x52c2d6 };
+  }
+  if (row === 'bot') {
+    return isNight ? { core: 0xf07867, lit: 0xffd0c7 } : { core: 0xb6362c, lit: 0xe36b60 };
+  }
+  return isNight ? { core: 0xf4b96c, lit: 0xffe9c2 } : { core: 0xc0521e, lit: 0xe68852 };
 }
 
 /**
@@ -1067,9 +1112,12 @@ export function getFineArtPalette(style: HandVisualStyle3D, theme: Hand3DTheme):
 
 function createArtisticHandMaterial(
   palette: FineArtPalette,
+  theme: Hand3DTheme,
   masterOpacity: number,
   midPalmFade: boolean
 ): THREE.ShaderMaterial {
+  const topHex = getRowEnergyHex('top', theme);
+  const botHex = getRowEnergyHex('bot', theme);
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -1082,6 +1130,10 @@ function createArtisticHandMaterial(
       uRimColor: { value: new THREE.Color(palette.rimColor) },
       uAccentColor: { value: new THREE.Color(palette.accentColor) },
       uAccentLitColor: { value: new THREE.Color(palette.accentLitColor) },
+      uTopColor: { value: new THREE.Color(topHex.core) },
+      uTopLitColor: { value: new THREE.Color(topHex.lit) },
+      uBotColor: { value: new THREE.Color(botHex.core) },
+      uBotLitColor: { value: new THREE.Color(botHex.lit) },
       uCreaseColor: { value: new THREE.Color(palette.creaseColor) },
       uRidgeColor: { value: new THREE.Color(palette.ridgeColor) },
       uNailColor: { value: new THREE.Color(palette.nailColor) },
@@ -1093,8 +1145,12 @@ function createArtisticHandMaterial(
       uMasterOpacity: { value: masterOpacity },
       uMidPalmFade: { value: midPalmFade ? 1.0 : 0.0 },
       uWarmActive: { value: 1.0 },
+      uKineticFlow: { value: 1.0 },
       uFingerAccent: { value: new THREE.Vector4(0, 0, 0, 0) },
       uFingerTouch: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFingerRow: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFingerCharge: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFingerEnergy: { value: new THREE.Vector4(0, 0, 0, 0) },
       uKeyDir: { value: new THREE.Vector3(0.36, 0.8, 0.48).normalize() },
       uRimDir: { value: new THREE.Vector3(-0.42, 0.56, -0.71).normalize() },
     },
@@ -1102,6 +1158,7 @@ function createArtisticHandMaterial(
       #include <skinning_pars_vertex>
       attribute float aProgress;
       attribute float aFingerId;
+      attribute float aTendonFingerId;
       attribute float aCrease;
       attribute float aRidge;
       attribute float aNail;
@@ -1111,6 +1168,7 @@ function createArtisticHandMaterial(
       varying vec3 vViewDir;
       varying float vProgress;
       varying float vFingerId;
+      varying float vTendonFingerId;
       varying float vCrease;
       varying float vRidge;
       varying float vNail;
@@ -1128,6 +1186,7 @@ function createArtisticHandMaterial(
         vViewDir = normalize( -mvPosition.xyz );
         vProgress = aProgress;
         vFingerId = aFingerId;
+        vTendonFingerId = aTendonFingerId;
         vCrease = aCrease;
         vRidge = aRidge;
         vNail = aNail;
@@ -1140,6 +1199,10 @@ function createArtisticHandMaterial(
       uniform vec3 uRimColor;
       uniform vec3 uAccentColor;
       uniform vec3 uAccentLitColor;
+      uniform vec3 uTopColor;
+      uniform vec3 uTopLitColor;
+      uniform vec3 uBotColor;
+      uniform vec3 uBotLitColor;
       uniform vec3 uCreaseColor;
       uniform vec3 uRidgeColor;
       uniform vec3 uNailColor;
@@ -1152,8 +1215,12 @@ function createArtisticHandMaterial(
       uniform float uMasterOpacity;
       uniform float uMidPalmFade;
       uniform float uWarmActive;
+      uniform float uKineticFlow;
       uniform vec4 uFingerAccent;
       uniform vec4 uFingerTouch;
+      uniform vec4 uFingerRow;
+      uniform vec4 uFingerCharge;
+      uniform vec4 uFingerEnergy;
       uniform vec3 uKeyDir;
       uniform vec3 uRimDir;
 
@@ -1162,6 +1229,7 @@ function createArtisticHandMaterial(
       varying vec3 vViewDir;
       varying float vProgress;
       varying float vFingerId;
+      varying float vTendonFingerId;
       varying float vCrease;
       varying float vRidge;
       varying float vNail;
@@ -1190,9 +1258,33 @@ function createArtisticHandMaterial(
 
         float rawAccent = getFingerScalar(uFingerAccent, vFingerId);
         float rawTouch = getFingerScalar(uFingerTouch, vFingerId);
+        float ownerId = vFingerId >= -0.5 ? vFingerId : vTendonFingerId;
+        float rowVal = getFingerScalar(uFingerRow, ownerId);
+        float chargePos = getFingerScalar(uFingerCharge, ownerId);
+        float energyAmt = getFingerScalar(uFingerEnergy, ownerId) * uKineticFlow;
+
+        // Directional row hue (Top = cyan push, Home = amber anchor, Bot = coral curl)
+        float topMix = clamp(rowVal, 0.0, 1.0) * uKineticFlow;
+        float botMix = clamp(-rowVal, 0.0, 1.0) * uKineticFlow;
+        vec3 dirColor = mix(uAccentColor, uTopColor, topMix);
+        dirColor = mix(dirColor, uBotColor, botMix);
+        vec3 dirLitColor = mix(uAccentLitColor, uTopLitColor, topMix);
+        dirLitColor = mix(dirLitColor, uBotLitColor, botMix);
+
         float tipFocus = smoothstep(0.26, 0.94, vProgress);
         float accent = rawAccent * uWarmActive * tipFocus;
-        float touchGlow = rawTouch * smoothstep(0.76, 0.98, vProgress);
+        float touchGlow = rawTouch * smoothstep(0.72, 0.98, vProgress);
+
+        // Traveling kinetic force wave: gathers at dorsal palm tendon -> surges through phalanges -> snaps at fingertip
+        float waveCenter = mix(0.14, 1.04, clamp(chargePos, 0.0, 1.0));
+        float distWave = vProgress - waveCenter;
+        float sigma = distWave > 0.0 ? 0.075 : 0.22;
+        float waveBand = exp(-(distWave * distWave) / (2.0 * sigma * sigma));
+        float isPalmTendon = (vFingerId < -0.5 && vTendonFingerId >= -0.5) ? 1.0 : 0.0;
+        float tendonMask = isPalmTendon > 0.5
+          ? smoothstep(0.12, 0.62, vRidge) * smoothstep(0.06, 0.34, vProgress) * 1.15
+          : mix(0.72, 1.22, vRidge);
+        float energyWave = waveBand * energyAmt * tendonMask;
 
         // Wrapped artistic diffuse
         float wrapLight = clamp(dot(NW, uKeyDir) * 0.52 + 0.48, 0.0, 1.0);
@@ -1207,28 +1299,35 @@ function createArtisticHandMaterial(
         float backLight = pow(clamp(dot(NW, uRimDir) * 0.5 + 0.5, 0.0, 1.0), 2.2);
         baseShade += uLitColor * (backLight * uSssStrength * 0.22);
 
-        // Watercolor active-finger warmth
-        vec3 activeShade = mix(uAccentColor, uAccentLitColor, softTone);
-        vec3 col = mix(baseShade, activeShade, accent * 0.78);
-        col = mix(col, uAccentLitColor, touchGlow * 0.5);
+        // Directional active-finger force coloration + traveling Qi wave + fingertip impact bloom
+        vec3 activeShade = mix(dirColor, dirLitColor, softTone);
+        vec3 col = mix(baseShade, activeShade, clamp(accent * 0.82, 0.0, 0.92));
+        col = mix(col, dirLitColor, clamp(energyWave * 0.72 + touchGlow * 0.62, 0.0, 0.94));
+        col += dirLitColor * (energyWave * 0.24 + touchGlow * 0.28);
 
-        // Dorsal metacarpal tendons
+        // Dorsal metacarpal tendons (energized on active finger)
+        float tendonEnergyBoost = isPalmTendon > 0.5 ? energyWave * 0.95 : energyWave * 0.4;
         float ridgeFactor = vRidge * uRidgeGlow * (0.45 + 0.55 * max(rawAccent, 0.15));
-        col = mix(col, uRidgeColor, clamp(ridgeFactor * 0.72, 0.0, 0.85));
+        vec3 ridgeTint = mix(uRidgeColor, dirLitColor, clamp(energyAmt * 0.85, 0.0, 0.92));
+        col = mix(col, ridgeTint, clamp(ridgeFactor * 0.72 + tendonEnergyBoost * 0.65, 0.0, 0.9));
 
         // Fine silverpoint / gongbi contour edge
         float fresnel = pow(1.0 - ndotv, 2.3);
         float inkContour = smoothstep(0.5, 0.88, 1.0 - ndotv) * uContourStrength;
-        vec3 contourTint = mix(uRimColor, uAccentColor, accent * 0.78);
-        col = mix(col, contourTint, clamp(inkContour * 0.78 + fresnel * uRimStrength * 0.36, 0.0, 0.92));
+        vec3 contourTint = mix(uRimColor, dirLitColor, clamp(accent * 0.82 + energyWave * 0.65, 0.0, 0.95));
+        col = mix(col, contourTint, clamp(inkContour * 0.78 + fresnel * uRimStrength * 0.38, 0.0, 0.94));
 
-        // See-through glass translucency: center stays airy so keycaps beneath are clearly visible!
+        // See-through glass translucency with crisp energy pulse punch
         float rimAlphaBoost = fresnel * uRimStrength * 0.46 + inkContour * 0.34;
-        float accentAlphaBoost = rawAccent * tipFocus * 0.16 + touchGlow * 0.14 + ridgeFactor * 0.22;
+        float accentAlphaBoost =
+          rawAccent * tipFocus * 0.18 +
+          touchGlow * 0.2 +
+          energyWave * 0.24 +
+          ridgeFactor * 0.22;
         float finalAlpha = clamp(
           (uFillAlpha + rimAlphaBoost + accentAlphaBoost) * forwardReveal * uMasterOpacity,
           0.0,
-          0.82
+          0.9
         );
 
         gl_FragColor = vec4(col, finalAlpha);
@@ -1315,6 +1414,9 @@ export function createArticulatedHand3D(
       tipMarker,
       accentWeight: 0,
       touchWeight: 0,
+      rowSign: 0,
+      chargeWave: 0,
+      energyStrength: 0,
     };
   }
 
@@ -1348,7 +1450,7 @@ export function createArticulatedHand3D(
 
   const palette = getFineArtPalette(initialStyle, theme);
   const depthMaterial = createDepthPrePassMaterial();
-  const artMaterial = createArtisticHandMaterial(palette, 0.85, midPalmFade);
+  const artMaterial = createArtisticHandMaterial(palette, theme, 0.85, midPalmFade);
 
   // Pass 1: Outer-surface Depth Pre-Pass (peels away interior overlaps; runs AFTER keyboard so keys shine through!)
   const depthMesh = new THREE.SkinnedMesh(geometry, depthMaterial);
@@ -1406,9 +1508,12 @@ export function applyHandStyle3D(
   masterOpacity: number,
   warmActiveFinger: boolean,
   midPalmFade: boolean,
-  _isSoftwareGl: boolean
+  _isSoftwareGl: boolean,
+  kineticFlowEnabled = true
 ): void {
   const p = getFineArtPalette(style, theme);
+  const topHex = getRowEnergyHex('top', theme);
+  const botHex = getRowEnergyHex('bot', theme);
   const u = rig.artMaterial.uniforms;
 
   u.uLitColor.value.setHex(p.litColor);
@@ -1416,6 +1521,10 @@ export function applyHandStyle3D(
   u.uRimColor.value.setHex(p.rimColor);
   u.uAccentColor.value.setHex(p.accentColor);
   u.uAccentLitColor.value.setHex(p.accentLitColor);
+  u.uTopColor.value.setHex(topHex.core);
+  u.uTopLitColor.value.setHex(topHex.lit);
+  u.uBotColor.value.setHex(botHex.core);
+  u.uBotLitColor.value.setHex(botHex.lit);
   u.uCreaseColor.value.setHex(p.creaseColor);
   u.uRidgeColor.value.setHex(p.ridgeColor);
   u.uNailColor.value.setHex(p.nailColor);
@@ -1429,6 +1538,7 @@ export function applyHandStyle3D(
   u.uMasterOpacity.value = THREE.MathUtils.clamp(masterOpacity, 0.18, 1.0);
   u.uMidPalmFade.value = midPalmFade ? 1.0 : 0.0;
   u.uWarmActive.value = warmActiveFinger ? 1.0 : 0.0;
+  u.uKineticFlow.value = kineticFlowEnabled ? 1.0 : 0.0;
 
   rig.depthMaterial.uniforms.uMidPalmFade.value = midPalmFade ? 1.0 : 0.0;
 }
@@ -1457,6 +1567,30 @@ export function updateHandAccentShading(
     rig.fingers.middle.touchWeight,
     rig.fingers.index.touchWeight
   );
+
+  const rowVec = rig.artMaterial.uniforms.uFingerRow.value as THREE.Vector4;
+  rowVec.set(
+    rig.fingers.pinky.rowSign,
+    rig.fingers.ring.rowSign,
+    rig.fingers.middle.rowSign,
+    rig.fingers.index.rowSign
+  );
+
+  const chargeVec = rig.artMaterial.uniforms.uFingerCharge.value as THREE.Vector4;
+  chargeVec.set(
+    rig.fingers.pinky.chargeWave,
+    rig.fingers.ring.chargeWave,
+    rig.fingers.middle.chargeWave,
+    rig.fingers.index.chargeWave
+  );
+
+  const energyVec = rig.artMaterial.uniforms.uFingerEnergy.value as THREE.Vector4;
+  energyVec.set(
+    rig.fingers.pinky.energyStrength,
+    rig.fingers.ring.energyStrength,
+    rig.fingers.middle.energyStrength,
+    rig.fingers.index.energyStrength
+  );
 }
 
 export interface KinematicsSolveInput {
@@ -1466,6 +1600,10 @@ export interface KinematicsSolveInput {
   elapsed: number;
   motionAmp: number;
   demoStrikePhase: number;
+  /** Beat-normalized progress [0..1] for traveling tendon->fingertip Qi wave during demo */
+  demoBeatProgress?: number;
+  /** Multiplier for visual energy wave punch (e.g. 1.0 on Pass 1 -> 0.72 on Pass 3) */
+  kineticEnergyAmp?: number;
   tapImpact: number;
   dt: number;
   /** When keyboard is hidden, accentuate row/column posture so movements read unmistakably */
@@ -1480,6 +1618,8 @@ export interface ActiveFingerContact {
   y: number;
   z: number;
   intensity: number;
+  row: 'top' | 'home' | 'bot';
+  finger: FingerSlot | null;
 }
 
 const _palmQuat = new THREE.Quaternion();
@@ -1583,7 +1723,7 @@ export function stepHandKinematics3D(
   // Scale kinematic responsiveness cleanly when demo speeds up toward conditioned reflex (<220ms/beat)
   // and boost further when synchronously mirroring real user keystrokes
   const tempoSpeedMult = input.tempoMs
-    ? THREE.MathUtils.clamp(360 / Math.max(120, input.tempoMs), 1.0, 2.2)
+    ? THREE.MathUtils.clamp(380 / Math.max(120, input.tempoMs), 0.72, 2.2)
     : 1.0;
 
   const breathe = Math.sin(input.elapsed * 1.4 + (rig.side === 'left' ? 0 : 0.9));
@@ -1731,6 +1871,8 @@ export function stepHandKinematics3D(
           outContact.y = -0.04;
           outContact.z = tgtTipZ;
           outContact.intensity = touchNow;
+          outContact.row = spec.row;
+          outContact.finger = spec.finger;
         }
       }
     } else if (lookSpec && lookSpec.hand === rig.side && slot === lookSpec.finger) {
@@ -1771,5 +1913,46 @@ export function stepHandKinematics3D(
     const targetAccent = slot === activeFinger ? accentStrength : 0;
     f.accentWeight = THREE.MathUtils.damp(f.accentWeight, targetAccent, lambdaAccent, input.dt);
     f.touchWeight = THREE.MathUtils.damp(f.touchWeight, touchNow, 18.0, input.dt);
+
+    // Directional row sign + traveling tendon-to-fingertip Qi wave
+    const isActiveMatch = Boolean(spec && spec.hand === rig.side && slot === spec.finger);
+    const isLookMatch = Boolean(!isActiveMatch && lookSpec && lookSpec.hand === rig.side && slot === lookSpec.finger);
+    const kineticAmp = input.kineticEnergyAmp ?? 1.0;
+
+    if (isActiveMatch && spec) {
+      const targetRowSign = spec.row === 'top' ? 1.0 : spec.row === 'bot' ? -1.0 : 0.0;
+      f.rowSign = THREE.MathUtils.damp(f.rowSign, targetRowSign, 24.0, input.dt);
+      const isPressing = input.pressedKey === spec.key;
+      if (isPressing) {
+        f.chargeWave = THREE.MathUtils.damp(f.chargeWave, 0.96, 26.0, input.dt);
+        f.energyStrength = THREE.MathUtils.damp(f.energyStrength, 0.85 * kineticAmp, 22.0, input.dt);
+      } else {
+        // Traveling wave runs from palm tendon (0.0) -> fingertip impact (0.98) synced to beat progress
+        const beatP =
+          typeof input.demoBeatProgress === 'number'
+            ? THREE.MathUtils.clamp(input.demoBeatProgress / 0.68, 0.0, 1.0)
+            : THREE.MathUtils.clamp(strikeAmount, 0.0, 1.0);
+        // Snap smoothly forward so a new beat resets from dorsal tendon cleanly
+        if (beatP < 0.14 && f.chargeWave > 0.72) {
+          f.chargeWave = beatP;
+        } else {
+          f.chargeWave = THREE.MathUtils.damp(f.chargeWave, beatP, 26.0, input.dt);
+        }
+        const waveEnvelope = 0.45 + 0.55 * Math.sin(Math.min(1, beatP) * Math.PI * 0.85);
+        f.energyStrength = THREE.MathUtils.damp(
+          f.energyStrength,
+          waveEnvelope * kineticAmp,
+          18.0,
+          input.dt
+        );
+      }
+    } else if (isLookMatch && lookSpec) {
+      const lookRow = lookSpec.row === 'top' ? 1.0 : lookSpec.row === 'bot' ? -1.0 : 0.0;
+      f.rowSign = THREE.MathUtils.damp(f.rowSign, lookRow, 16.0, input.dt);
+      f.chargeWave = THREE.MathUtils.damp(f.chargeWave, 0.16, 12.0, input.dt);
+      f.energyStrength = THREE.MathUtils.damp(f.energyStrength, 0.32 * kineticAmp, 12.0, input.dt);
+    } else {
+      f.energyStrength = THREE.MathUtils.damp(f.energyStrength, 0.0, 12.0, input.dt);
+    }
   }
 }

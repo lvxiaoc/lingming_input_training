@@ -3,13 +3,18 @@ import {
   Activity,
   ArrowRight,
   Check,
+  Flame,
+  Minus,
   PanelRightClose,
   PanelRightOpen,
   Pin,
   PinOff,
   Play,
+  Plus,
+  RefreshCw,
   RotateCcw,
   SkipForward,
+  Sparkles,
   Target,
   Volume2,
   VolumeX,
@@ -61,6 +66,18 @@ import {
   REFLEX_START_RT_TARGET_MS,
   saveMotorDiagnosticsStore,
 } from '../data/motorDiagnostics';
+import {
+  advanceKochWindow,
+  buildKochMicroDeck,
+  evaluateKochGate,
+  getSharedGesturePeers,
+  getUnlockedKochRadicals,
+  KOCH_STEP_SIZE,
+  KochProgressStore,
+  loadKochProgress,
+  recordKochSample,
+  shuffleKochRound,
+} from '../data/motorKoch';
 import { LINGMING_SCHEME } from '../data/schemes';
 import {
   loadMasteryStore,
@@ -85,8 +102,8 @@ export interface MotorMotifDojoProps {
   initialBrowseAxis?: BrowseAxis;
 }
 
-export type BrowseAxis = 'curriculum' | 'pattern' | 'finger' | 'reinforce';
-type SensoryChannel = 'spatial_silent' | 'kinetic_audio';
+export type BrowseAxis = 'koch' | 'curriculum' | 'pattern' | 'finger' | 'reinforce';
+type SensoryChannel = 'spatial_silent' | 'demo_rhythm' | 'tactile_all';
 type ScaffoldPolicy = 'adaptive' | 'demo' | 'shadow' | 'blind';
 type VisualScaffold = 'demo' | 'shadow' | 'blind';
 type RepLockCount = 1 | 3 | 5;
@@ -147,10 +164,11 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   const t = useUiText();
   const isNight = themeMode === 'night';
 
-  // Persisted 8-stage curriculum + per-character familiarity + biomechanical diagnostics stores
+  // Persisted 8-stage curriculum + Koch micro-window + per-character familiarity + biomechanical diagnostics stores
   const [progress, setProgress] = useState<CurriculumProgressStore>(() =>
     loadCurriculumProgress()
   );
+  const [kochStore, setKochStore] = useState<KochProgressStore>(() => loadKochProgress());
   const [familiarityStore, setFamiliarityStore] = useState<MotorFamiliarityStore>(() =>
     loadMotorFamiliarityStore()
   );
@@ -177,11 +195,12 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   });
   const [reinforceFocusLabel, setReinforceFocusLabel] = useState<string | null>(null);
 
-  // Pure 3D Master Hand Visual Settings (Defaults to pure no-keyboard spatial hands!)
+  // Pure 3D Master Hand Visual Settings (Defaults to pure no-keyboard spatial hands with kinetic force flow!)
   const [deskMode, setDeskMode] = useState<DeskMode3D>('air');
   const [handStyle, setHandStyle] = useState<HandVisualStyle3D>('frosted_glass');
   const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('first_person');
   const [autoMasterDemo, setAutoMasterDemo] = useState<boolean>(true);
+  const [kineticFlowEnabled, setKineticFlowEnabled] = useState<boolean>(true);
   const [sensoryChannel, setSensoryChannel] = useState<SensoryChannel>('spatial_silent');
   const [scaffoldPolicy, setScaffoldPolicy] = useState<ScaffoldPolicy>('adaptive');
   const [repTarget, setRepTarget] = useState<RepLockCount>(3);
@@ -189,6 +208,8 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   const [autoHideMenus, setAutoHideMenus] = useState<boolean>(true);
   const [chromeVisible, setChromeVisible] = useState<boolean>(false);
 
+  const sensoryChannelRef = useRef<SensoryChannel>(sensoryChannel);
+  sensoryChannelRef.current = sensoryChannel;
   const autoHideMenusRef = useRef<boolean>(autoHideMenus);
   autoHideMenusRef.current = autoHideMenus;
   const drawerOpenRef = useRef<boolean>(drawerOpen);
@@ -316,7 +337,22 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     [diagnosticsAnalysis.reinforceItems, diagnosticsAnalysis.weakVectors, stageId]
   );
 
+  const kochGate = useMemo(() => evaluateKochGate(kochStore), [kochStore]);
+  const kochUnlockedRadicals = useMemo(
+    () => getUnlockedKochRadicals(kochStore.windowSize),
+    [kochStore.windowSize]
+  );
+
+  // Keep Koch deck strictly keyed on windowSize + roundSeed so recording samples NEVER resets cursor!
+  const kochDeck = useMemo(
+    () => buildKochMicroDeck(kochStore.windowSize, kochStore.roundSeed),
+    [kochStore.windowSize, kochStore.roundSeed]
+  );
+
   const deck: CurriculumDrillUnit[] = useMemo(() => {
+    if (browseAxis === 'koch') {
+      return kochDeck;
+    }
     if (browseAxis === 'reinforce') {
       if (reinforceDeckUnits.length > 0) return reinforceDeckUnits;
       return buildStageLayerDeck(stageId, 'radicals').slice(0, 8);
@@ -330,6 +366,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     return getMotifsByFinger(selectedFinger, selectedReach, false).map(motifToDrillUnit);
   }, [
     browseAxis,
+    kochDeck,
     reinforceDeckUnits,
     stageId,
     layerId,
@@ -355,6 +392,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   const [demoPassIndex, setDemoPassIndex] = useState<number>(0);
   const [demoBeatIndex, setDemoBeatIndex] = useState<number | null>(null);
   const [demoStrikeWave, setDemoStrikeWave] = useState<number>(0);
+  const [demoBeatProgress, setDemoBeatProgress] = useState<number>(0);
   const [inputActivityTick, setInputActivityTick] = useState<number>(0);
 
   // Reflex Telemetry
@@ -365,7 +403,8 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   const [lastIkiMs, setLastIkiMs] = useState<number | null>(null);
   const [channelStats, setChannelStats] = useState<Record<SensoryChannel, ChannelTelemetry>>({
     spatial_silent: { samples: 0, rtSum: 0, ikiSamples: 0, ikiSum: 0 },
-    kinetic_audio: { samples: 0, rtSum: 0, ikiSamples: 0, ikiSum: 0 },
+    demo_rhythm: { samples: 0, rtSum: 0, ikiSamples: 0, ikiSum: 0 },
+    tactile_all: { samples: 0, rtSum: 0, ikiSamples: 0, ikiSum: 0 },
   });
 
   const charShownAtRef = useRef<number>(performance.now());
@@ -506,19 +545,19 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
 
   // 3-pass accelerating beat schedule [Pass 1 Slow, Pass 2 Medium, Pass 3 Fast Reflex]
   const demoPassSchedule = useMemo<[number, number, number]>(() => {
-    if (scaffoldPolicy === 'demo') return [480, 330, 220];
-    if (scaffoldPolicy === 'shadow') return [340, 235, 170];
-    if (scaffoldPolicy === 'blind') return [300, 215, 160];
+    if (scaffoldPolicy === 'demo') return [820, 500, 300];
+    if (scaffoldPolicy === 'shadow') return [540, 340, 220];
+    if (scaffoldPolicy === 'blind') return [440, 290, 195];
     switch (familiarityTier.id) {
       case 'learning':
-        return [480, 330, 220];
+        return [820, 500, 300];
       case 'accelerating':
-        return [420, 290, 195];
+        return [680, 420, 260];
       case 'reflex_edge':
-        return [360, 250, 175];
+        return [560, 350, 225];
       case 'conditioned':
       default:
-        return [320, 225, 165];
+        return [480, 310, 205];
     }
   }, [scaffoldPolicy, familiarityTier.id]);
 
@@ -532,6 +571,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     if (!isPlayingThreePassDemo) {
       setDemoBeatIndex(null);
       setDemoStrikeWave(0);
+      setDemoBeatProgress(0);
       setDemoPassIndex(0);
       return;
     }
@@ -556,6 +596,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     const totalSequenceMs = segments.reduce((acc, seg) => acc + seg.totalSegmentMs, 0);
     let startMs: number | null = null;
     let rafId = 0;
+    let beatAudioFiredForKey = '';
 
     const stepThreePass = (now: number) => {
       if (startMs === null) {
@@ -565,6 +606,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
       if (elapsed >= totalSequenceMs) {
         setDemoBeatIndex(null);
         setDemoStrikeWave(0);
+        setDemoBeatProgress(0);
         setDemoPassIndex(0);
         setDemoReason('entry');
         setDemoStartBeatInChar(0);
@@ -589,6 +631,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
         const stepIdx = Math.max(0, Math.min(nBeats - 1, Math.floor(localBeatPos)));
         const u = localBeatPos - stepIdx; // 0..1 within current beat
         setDemoBeatIndex(demoBeatRange[stepIdx].globalIdx);
+        setDemoBeatProgress(u);
 
         // 0..0.16 quick pre-raise -> 0.16..0.84 crisp strike wave -> 0.84..1.00 coarticulated release
         let wave = 0;
@@ -596,10 +639,31 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
           wave = Math.sin(((u - 0.16) / 0.68) * Math.PI);
         }
         setDemoStrikeWave(wave);
+
+        // Optional non-melodic tactile rhythm pulse at beat impact onset (fades to silence during user typing)
+        const beatStamp = `${activeSeg.passIdx}:${stepIdx}`;
+        if (
+          u >= 0.2 &&
+          beatAudioFiredForKey !== beatStamp &&
+          sensoryChannelRef.current !== 'spatial_silent'
+        ) {
+          beatAudioFiredForKey = beatStamp;
+          const beatKey = demoBeatRange[stepIdx]?.key;
+          const beatSpec = beatKey ? KEY_BIOMECHANICS[beatKey] : undefined;
+          if (beatSpec) {
+            synth.playTactileBeat({
+              hand: beatSpec.hand,
+              isFinalBeat: stepIdx === nBeats - 1,
+              isDemo: true,
+              volumeScale: activeSeg.passIdx === 0 ? 0.95 : activeSeg.passIdx === 1 ? 0.82 : 0.68,
+            });
+          }
+        }
       } else {
         // Brief rhythmic breath before accelerating to next pass (or settling after Pass 3)
         setDemoBeatIndex(demoBeatRange[nBeats - 1].globalIdx);
         setDemoStrikeWave(0);
+        setDemoBeatProgress(0);
       }
 
       rafId = requestAnimationFrame(stepThreePass);
@@ -667,6 +731,15 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     return 0.66;
   }, [isUserPressingNow, isPlayingThreePassDemo, demoReason, scaffoldPolicy, familiarityTier.id]);
 
+  const kineticEnergyAmp = useMemo(() => {
+    if (!kineticFlowEnabled) return 0;
+    if (isPlayingThreePassDemo) {
+      if (demoReason === 'error') return 1.0;
+      return demoPassIndex === 0 ? 1.0 : demoPassIndex === 1 ? 0.86 : 0.72;
+    }
+    return isUserPressingNow ? 0.82 : 0.45;
+  }, [kineticFlowEnabled, isPlayingThreePassDemo, demoReason, demoPassIndex, isUserPressingNow]);
+
   // Mount WebGL Hand3DSceneController strictly once
   useEffect(() => {
     const el = canvas3dRef.current;
@@ -692,6 +765,9 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
         showContactRipple: false,
         showFingertipTrail: false,
         demoStrikePhase: isPlayingThreePassDemo ? demoStrikeWave : 0,
+        demoBeatProgress: isPlayingThreePassDemo ? demoBeatProgress : 0,
+        kineticEnergyAmp,
+        kineticFlowEnabled,
         tempoMs: currentPassBeatMs,
       },
       cameraPreset
@@ -705,7 +781,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Push reactive state & 60fps demoStrikePhase + live user hand echo into 3D scene
+  // Push reactive state & 60fps demoStrikePhase + directional finger Qi wave into 3D scene
   useEffect(() => {
     controllerRef.current?.updateState({
       targetKey: targetKey3d,
@@ -725,6 +801,9 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
       showContactRipple: false,
       showFingertipTrail: false,
       demoStrikePhase: isPlayingThreePassDemo ? demoStrikeWave : 0,
+      demoBeatProgress: isPlayingThreePassDemo ? demoBeatProgress : 0,
+      kineticEnergyAmp,
+      kineticFlowEnabled,
       tempoMs: currentPassBeatMs,
     });
   }, [
@@ -738,6 +817,9 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     effectiveOpacity3d,
     isPlayingThreePassDemo,
     demoStrikeWave,
+    demoBeatProgress,
+    kineticEnergyAmp,
+    kineticFlowEnabled,
     currentPassBeatMs,
   ]);
 
@@ -848,6 +930,12 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
         } else {
           wakeChrome();
         }
+        return;
+      }
+
+      if (e.key === 'Enter' && browseAxis === 'koch' && kochGate.readyToAdvance) {
+        e.preventDefault();
+        setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE));
         return;
       }
 
@@ -975,19 +1063,14 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
         setMissPulse(false);
         setHits((h) => h + 1);
 
-        if (sensoryChannel === 'kinetic_audio') {
+        // Non-melodic dry tactile pulse ONLY when user explicitly selects tactile_all (demo_rhythm stays silent while typing!)
+        if (sensoryChannel === 'tactile_all') {
           const vec = KEY_MOTOR_VECTORS[k];
-          const prevBeat = beatIndex > 0 ? currentUnit.beats[beatIndex - 1] : null;
-          const prevVec = prevBeat ? KEY_MOTOR_VECTORS[prevBeat.key] : null;
-          const isSfb = Boolean(prevVec && vec && prevVec.fingerId === vec.fingerId);
           if (vec) {
-            synth.playKineticVector({
+            synth.playTactileBeat({
               hand: vec.hand,
-              fingerRank: vec.rank,
-              row: vec.row,
-              isInnerBridge: vec.isInnerBridge,
-              isSfbRecoil: isSfb,
-              isMotifComplete: isLastBeatOfChar,
+              isFinalBeat: isLastBeatOfChar,
+              isDemo: false,
             });
           }
         }
@@ -1072,6 +1155,15 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
           sharedMasteryRef.current = nextMastery;
           saveMasteryStore(LINGMING_SCHEME.id, nextMastery);
 
+          if (browseAxis === 'koch') {
+            setKochStore((prev) =>
+              recordKochSample(prev, {
+                clean: !charHadMiss,
+                rtMs: charRt,
+              })
+            );
+          }
+
           activeCharHadMissRef.current = false;
           activeCharRtRef.current = null;
           lastCharConfusionRef.current = undefined;
@@ -1130,7 +1222,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
             recordCharFamiliarityOutcome(prev, activeCharObj.char, { clean: false })
           );
         }
-        if (sensoryChannel === 'kinetic_audio') {
+        if (sensoryChannel === 'tactile_all') {
           synth.playKeyMiss();
         }
         window.setTimeout(() => setMissPulse(false), 260);
@@ -1203,6 +1295,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     itemIndex,
     deck,
     browseAxis,
+    kochGate.readyToAdvance,
     stageId,
     layerId,
     sensoryChannel,
@@ -1223,12 +1316,29 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     return total > 0 ? Math.round((hits / total) * 100) : null;
   }, [hits, misses]);
 
+  // Many-to-one somatic peer awareness: if current radical shares the EXACT same finger gesture with an earlier unlocked radical
+  const sharedGesturePeers = useMemo(() => {
+    if (!currentUnit || currentUnit.layer !== 'radicals' || !activeCharObj) return [];
+    const scopeSize =
+      browseAxis === 'koch'
+        ? kochStore.windowSize
+        : getCumulativeRadicalCount(
+            Math.max(
+              0,
+              MOTOR_CURRICULUM_STAGES.findIndex((s) => s.id === stageId)
+            )
+          );
+    return getSharedGesturePeers(Math.max(4, scopeSize), activeCharObj.char).slice(0, 2);
+  }, [currentUnit, activeCharObj, browseAxis, kochStore.windowSize, stageId]);
+
   const phaseHintLabel = useMemo(() => {
     if (isPlayingThreePassDemo) {
       if (demoReason === 'error') {
         return `${t('錯鍵糾正示範')} ${demoPassIndex + 1}/3 · ${currentPassBeatMs}ms/${t('拍')}（${t('直接跟打即切回同步手勢')}）`;
       }
-      return `${t(familiarityTier.label)} · ${t('由慢到快示範')} ${demoPassIndex + 1}/3 · ${currentPassBeatMs}ms/${t('拍')}（${t('隨時按鍵即轉跟手模式')}）`;
+      const passTitle =
+        demoPassIndex === 0 ? t('蓄力慢招') : demoPassIndex === 1 ? t('連貫中速') : t('反射快招');
+      return `${passTitle} ${demoPassIndex + 1}/3 · ${currentPassBeatMs}ms/${t('拍')}（${t('隨時按鍵即轉跟手模式')}）`;
     }
     return `${t(familiarityTier.label)} · ${t('跟手輸入中 · 同步顯示手勢（停頓 5 秒再示範 · Space 重看）')}`;
   }, [isPlayingThreePassDemo, demoReason, familiarityTier.label, demoPassIndex, currentPassBeatMs, t]);
@@ -1237,10 +1347,13 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     channelStats.spatial_silent.samples > 0
       ? Math.round(channelStats.spatial_silent.rtSum / channelStats.spatial_silent.samples)
       : null;
-  const audioAvgRt =
-    channelStats.kinetic_audio.samples > 0
-      ? Math.round(channelStats.kinetic_audio.rtSum / channelStats.kinetic_audio.samples)
-      : null;
+  const rhythmAvgRt = useMemo(() => {
+    const totalSamples = channelStats.demo_rhythm.samples + channelStats.tactile_all.samples;
+    if (totalSamples === 0) return null;
+    return Math.round(
+      (channelStats.demo_rhythm.rtSum + channelStats.tactile_all.rtSum) / totalSamples
+    );
+  }, [channelStats.demo_rhythm, channelStats.tactile_all]);
 
   const isMultiCharUnit = Boolean(currentUnit && currentUnit.chars.length > 1);
   const familiarityPct = Math.round(activeCharFamiliarity * 100);
@@ -1271,7 +1384,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
       <header
         onPointerEnter={handleChromeEnter}
         onPointerLeave={handleChromeLeave}
-        className={`absolute top-0 inset-x-0 z-30 h-12 px-4 sm:px-6 bg-[var(--dojo-header)]/92 backdrop-blur-md border-b border-[var(--dojo-border)] flex items-center justify-between gap-4 transition-[transform,opacity] duration-200 ease-out ${
+        className={`absolute top-0 inset-x-0 z-30 h-12 px-4 sm:px-6 bg-[var(--dojo-header)]/96 border-b border-[var(--dojo-border)] flex items-center justify-between gap-4 transition-[transform,opacity] duration-200 ease-out ${
           menusShown
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 -translate-y-full pointer-events-none'
@@ -1284,9 +1397,9 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
         />
 
         <div className="flex items-center gap-2 shrink-0">
-          {/* Sensory Channel A/B Toggle */}
+          {/* Silent-First Fading Tactile Rhythm Toggle (zero musical pitch dependency!) */}
           <div
-            title={t('感官實驗對比：純空間靜音模仿 vs 非語音立體力學聲紋')}
+            title={t('防聽覺依賴音律控制：預設純靜音；「示範節拍」僅於慢→快示範播放無音高木軸節拍、跟打即靜音')}
             className="hidden md:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]"
           >
             <button
@@ -1299,29 +1412,36 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               }`}
             >
               <VolumeX className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('純空間靜音')}</span>
+              <span>{t('純靜音')}</span>
             </button>
             <button
               type="button"
               onClick={() => {
-                setSensoryChannel('kinetic_audio');
-                synth.playKineticVector({
-                  hand: 'right',
-                  fingerRank: 2,
-                  row: 'home',
-                  isInnerBridge: false,
-                  isSfbRecoil: false,
-                  isMotifComplete: false,
-                });
+                setSensoryChannel('demo_rhythm');
+                synth.playTactileBeat({ hand: 'right', isFinalBeat: false, isDemo: true });
               }}
               className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                sensoryChannel === 'kinetic_audio'
+                sensoryChannel === 'demo_rhythm'
                   ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
                   : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
               }`}
             >
               <Volume2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('力學聲紋')}</span>
+              <span>{t('示範節拍')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSensoryChannel('tactile_all');
+                synth.playTactileBeat({ hand: 'right', isFinalBeat: true, isDemo: false });
+              }}
+              className={`inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                sensoryChannel === 'tactile_all'
+                  ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                  : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+              }`}
+            >
+              <span>{t('全程輕觸')}</span>
             </button>
           </div>
 
@@ -1410,7 +1530,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
             </>
           )}
 
-          {/* Top Floating Curriculum Layer Rail + Telemetry (Auto-hides cleanly with zero layout jump on focal glyph) */}
+          {/* Top Floating Curriculum / Koch Rail + Telemetry (Auto-hides cleanly with zero layout jump on focal glyph) */}
           <div
             onPointerEnter={handleChromeEnter}
             onPointerLeave={handleChromeLeave}
@@ -1420,49 +1540,106 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                 : 'opacity-0 -translate-y-3 pointer-events-none'
             }`}
           >
-            {browseAxis === 'curriculum' && (
-              <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/85 backdrop-blur-md">
-                {CURRICULUM_LAYERS.map((l, idx) => {
-                  const isActive = layerId === l.id;
-                  const isDone = (progress.completed[`${stageId}:${l.id}`] ?? 0) > 0;
-                  return (
-                    <React.Fragment key={l.id}>
-                      {idx > 0 && (
-                        <span
-                          aria-hidden="true"
-                          className="text-[11px] text-[var(--dojo-text-muted)] px-0.5"
-                        >
-                          →
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          synth.playClick();
-                          handleSelectCurriculumLayer(stageId, l.id);
-                        }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                          isActive
-                            ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
-                            : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
-                        }`}
-                      >
-                        <span className="font-mono-tabular opacity-65">{l.index}</span>
-                        <span>{t(l.label)}</span>
-                        {isDone && (
-                          <Check className="w-3 h-3 text-[var(--dojo-pine-text)] shrink-0" />
-                        )}
-                      </button>
-                    </React.Fragment>
-                  );
-                })}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {/* Quick Mode Switch: Koch Micro-Unlock vs 8-Stage Curriculum */}
+              <div className="inline-flex items-center p-1 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/95">
+                <button
+                  type="button"
+                  onClick={() => {
+                    synth.playClick();
+                    setBrowseAxis('koch');
+                    setRepTarget(1);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    browseAxis === 'koch'
+                      ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] font-semibold'
+                      : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span>
+                    {t('科赫漸進')} ({kochGate.windowSize}{t('根')})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    synth.playClick();
+                    setBrowseAxis('curriculum');
+                    setRepTarget(layerId === 'words' || layerId === 'sentences' ? 1 : 3);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    browseAxis === 'curriculum'
+                      ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                      : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                  }`}
+                >
+                  <span>{t('八階循序')}</span>
+                </button>
               </div>
-            )}
+
+              {browseAxis === 'curriculum' && (
+                <div className="inline-flex items-center gap-1 p-1 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/95">
+                  {CURRICULUM_LAYERS.map((l, idx) => {
+                    const isActive = layerId === l.id;
+                    const isDone = (progress.completed[`${stageId}:${l.id}`] ?? 0) > 0;
+                    return (
+                      <React.Fragment key={l.id}>
+                        {idx > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="text-[11px] text-[var(--dojo-text-muted)] px-0.5"
+                          >
+                            →
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            handleSelectCurriculumLayer(stageId, l.id);
+                          }}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                            isActive
+                              ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                              : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+                          }`}
+                        >
+                          <span className="font-mono-tabular opacity-65">{l.index}</span>
+                          <span>{t(l.label)}</span>
+                          {isDone && (
+                            <Check className="w-3 h-3 text-[var(--dojo-pine-text)] shrink-0" />
+                          )}
+                        </button>
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+              )}
+
+              {browseAxis === 'koch' && (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface)]/95 text-xs text-[var(--dojo-text-sub)]">
+                  <span className="font-mono-tabular">
+                    {t('達標檢驗')} {kochGate.sampleCount}/{kochGate.minSamples}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular">
+                    {t('準確')} {kochGate.accuracyPct !== null ? `${kochGate.accuracyPct}%` : '—'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular">
+                    {t('起手')} {kochGate.avgRtMs !== null ? `${kochGate.avgRtMs}ms` : '—'}
+                  </span>
+                </div>
+              )}
+            </div>
 
             {/* Quiet Unboxed Telemetry & Adaptive Familiarity Line (hidden in distraction-free mode) */}
             <div className="mt-2 flex items-center gap-2 text-xs text-[var(--dojo-text-sub)] pointer-events-none">
               <span>
-                {browseAxis === 'reinforce'
+                {browseAxis === 'koch'
+                  ? `${t('科赫微閉環')} · ${kochGate.windowSize} ${t('根')} · ${t('已可拼')} ${kochGate.unlockedCharsCount} ${t('字')}`
+                  : browseAxis === 'reinforce'
                   ? reinforceFocusLabel
                     ? `${t('靶向特訓')} · ${t(reinforceFocusLabel)}`
                     : t('錯慢弱項強化')
@@ -1533,7 +1710,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                 )}
               </div>
             ) : currentUnit ? (
-              <div className="mt-4 max-w-2xl px-5 py-3 rounded-xl bg-[var(--dojo-surface)]/72 backdrop-blur-md border border-[var(--dojo-border)] flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-1">
+              <div className="mt-4 max-w-2xl px-5 py-3 rounded-xl bg-[var(--dojo-surface)]/92 border border-[var(--dojo-border)] flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-1">
                 {currentUnit.chars.map((chObj, cIdx) => {
                   const activeCharIdx = activeBeat?.charIdx ?? 0;
                   const isDone = cIdx < activeCharIdx;
@@ -1570,7 +1747,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               </div>
             ) : null}
 
-            {/* Live Beat Progress Dots (synchronized to either 3-pass demo OR user strike) */}
+            {/* Live Beat Progress Dots (echoing directional row energy color during demo) */}
             {activeBeat && (
               <div className="mt-3 flex items-center gap-2" aria-label={t('本字拍數')}>
                 {Array.from({ length: activeBeat.charBeatCount }).map((_, idx) => {
@@ -1580,12 +1757,24 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                       : activeBeat.beatInChar;
                   const isDone = !isPlayingThreePassDemo && idx < activeInChar;
                   const isCurrent = idx === activeInChar;
+                  const beatKey = activeCharBeatRange[idx]?.key;
+                  const beatRow = beatKey ? KEY_BIOMECHANICS[beatKey]?.row : undefined;
+                  const activeRowColorClass =
+                    kineticFlowEnabled && isPlayingThreePassDemo && beatRow === 'top'
+                      ? isNight
+                        ? 'bg-[#4fd4e8]'
+                        : 'bg-[#107d94]'
+                      : kineticFlowEnabled && isPlayingThreePassDemo && beatRow === 'bot'
+                      ? isNight
+                        ? 'bg-[#f07867]'
+                        : 'bg-[#b6362c]'
+                      : 'bg-[var(--dojo-ochre)]';
                   return (
                     <span
                       key={`char-beat-${idx}`}
                       className={`transition-all duration-100 rounded-full ${
                         isCurrent
-                          ? 'w-7 h-2 bg-[var(--dojo-ochre)]'
+                          ? `w-7 h-2 ${activeRowColorClass}`
                           : isDone
                           ? 'w-2 h-2 bg-[var(--dojo-pine)]'
                           : 'w-2 h-2 bg-[var(--dojo-border-strong)]'
@@ -1596,8 +1785,8 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               </div>
             )}
 
-            {/* Quiet Adaptive Tempo & Phase Note */}
-            <div className="mt-2 min-h-[20px] flex items-center gap-2 text-xs text-[var(--dojo-text-muted)]">
+            {/* Quiet Adaptive Tempo, Many-to-One Reuse & Phase Note */}
+            <div className="mt-2 min-h-[20px] flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--dojo-text-muted)]">
               {effectiveScaffold === 'demo' &&
                 activeCharObj &&
                 activeCharObj.roots.length > 1 && (
@@ -1608,14 +1797,48 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                     <span aria-hidden="true">·</span>
                   </>
                 )}
+              {sharedGesturePeers.length > 0 && (
+                <>
+                  <span className="text-[var(--dojo-ochre)]/90">
+                    {t('同勢復用')}（{t('與')}「{sharedGesturePeers.join('·')}」{t('同招')}）
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <span>{phaseHintLabel}</span>
             </div>
           </div>
 
-          {/* Seamless Layer Completion Escalation Bar */}
-          {layerCompletedBanner && nextCurriculumStep && (
+          {/* Koch Level Promotion Banner (unlocks +2 new radicals once small window reaches blind reflex threshold) */}
+          {browseAxis === 'koch' && kochGate.readyToAdvance && (
             <div className="absolute inset-x-0 bottom-16 z-30 flex justify-center px-4">
-              <div className="flex items-center gap-4 px-5 py-2.5 rounded-xl border border-[var(--dojo-ochre)]/60 bg-[var(--dojo-surface)]/95 backdrop-blur-md shadow-lg">
+              <div className="flex items-center gap-4 px-5 py-2.5 rounded-xl border border-[var(--dojo-ochre)]/70 bg-[var(--dojo-surface)]/96 shadow-lg">
+                <span className="text-xs text-[var(--dojo-text)]">
+                  {t('已穩固掌控當前')} {kochGate.windowSize} {t('根')}（{kochGate.accuracyPct}% ·{' '}
+                  {kochGate.avgRtMs ?? '—'}ms）
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    synth.playClick();
+                    setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE));
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--dojo-ochre)] text-[#0b1017] hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
+                >
+                  <span>
+                    {t('解鎖下')} {kochGate.nextRadicals.length} {t('根')}：
+                    {kochGate.nextRadicals.join(' · ')}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Seamless Layer Completion Escalation Bar */}
+          {browseAxis === 'curriculum' && layerCompletedBanner && nextCurriculumStep && (
+            <div className="absolute inset-x-0 bottom-16 z-30 flex justify-center px-4">
+              <div className="flex items-center gap-4 px-5 py-2.5 rounded-xl border border-[var(--dojo-ochre)]/60 bg-[var(--dojo-surface)]/96 shadow-lg">
                 <span className="text-xs text-[var(--dojo-text)]">
                   {t('本層全數完成 · 肌肉序列已銜接就緒')}
                 </span>
@@ -1635,7 +1858,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
           <footer
             onPointerEnter={handleChromeEnter}
             onPointerLeave={handleChromeLeave}
-            className={`absolute inset-x-0 bottom-0 z-20 px-4 sm:px-6 py-2.5 bg-gradient-to-t from-[var(--dojo-canvas)] via-[var(--dojo-canvas)]/88 to-transparent flex flex-wrap items-center justify-between gap-2.5 transition-[transform,opacity] duration-200 ease-out ${
+            className={`absolute inset-x-0 bottom-0 z-20 px-4 sm:px-6 py-2.5 bg-gradient-to-t from-[var(--dojo-canvas)] via-[var(--dojo-canvas)]/92 to-transparent flex flex-wrap items-center justify-between gap-2.5 transition-[transform,opacity] duration-200 ease-out ${
               menusShown
                 ? 'opacity-100 translate-y-0 pointer-events-auto'
                 : 'opacity-0 translate-y-full pointer-events-none'
@@ -1643,7 +1866,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
           >
             <div className="flex items-center gap-2 flex-wrap">
               {/* Surface Mode: No-Keyboard Pure Motion (primary) vs Blank Matte Keys */}
-              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] backdrop-blur-xs">
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/95 border border-[var(--dojo-border)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -1675,7 +1898,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               </div>
 
               {/* 3D Sculpted Hand Style */}
-              <div className="hidden lg:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] backdrop-blur-xs">
+              <div className="hidden lg:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/95 border border-[var(--dojo-border)]">
                 {HAND_STYLE_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -1696,7 +1919,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               </div>
 
               {/* Camera Angle */}
-              <div className="hidden xl:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] backdrop-blur-xs">
+              <div className="hidden xl:inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/95 border border-[var(--dojo-border)]">
                 {CAMERA_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -1714,7 +1937,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               </div>
 
               {/* Rep Lock */}
-              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] backdrop-blur-xs">
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/95 border border-[var(--dojo-border)]">
                 {([1, 3, 5] as RepLockCount[]).map((cnt) => (
                   <button
                     key={cnt}
@@ -1736,7 +1959,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               </div>
 
               {/* Adaptive / Explicit Scaffold Policy */}
-              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/85 border border-[var(--dojo-border)] backdrop-blur-xs">
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface)]/95 border border-[var(--dojo-border)]">
                 {(
                   [
                     { id: 'adaptive', label: '自適應漸隱' },
@@ -1770,6 +1993,24 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {/* Directional Force Energy Flow + Cross-Finger Arcs Toggle */}
+              <button
+                type="button"
+                onClick={() => {
+                  synth.playClick();
+                  setKineticFlowEnabled((v) => !v);
+                }}
+                title={t('指頭三排發力色彩：上推天青 · 中落琥珀 · 下勾朱緋')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                  kineticFlowEnabled
+                    ? 'border-[var(--dojo-ochre)]/60 bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-medium'
+                    : 'border-[var(--dojo-border)] bg-[var(--dojo-surface)]/90 text-[var(--dojo-text-sub)]'
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5 shrink-0 text-[var(--dojo-ochre)]" />
+                <span>{kineticFlowEnabled ? t('發力流光：開') : t('發力流光：關')}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -1779,7 +2020,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                 className={`px-2.5 py-1.5 text-xs rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                   autoMasterDemo
                     ? 'border-[var(--dojo-border-strong)] bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-medium'
-                    : 'border-[var(--dojo-border)] bg-[var(--dojo-surface)]/75 text-[var(--dojo-text-sub)]'
+                    : 'border-[var(--dojo-border)] bg-[var(--dojo-surface)]/90 text-[var(--dojo-text-sub)]'
                 }`}
               >
                 {autoMasterDemo ? t('自動示範：慢→快3遍') : t('自動示範：關')}
@@ -1833,21 +2074,22 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
           </footer>
         </main>
 
-        {/* ==================== RIGHT OVERLAY DRAWER: 8-STAGE CURRICULUM + PATTERNS + FINGERS + DIAGNOSTICS ==================== */}
+        {/* ==================== RIGHT OVERLAY DRAWER: KOCH + 8-STAGE CURRICULUM + PATTERNS + FINGERS + DIAGNOSTICS ==================== */}
         {drawerOpen && (
           <aside
             onPointerEnter={handleChromeEnter}
             onPointerLeave={handleChromeLeave}
-            className="absolute top-12 right-0 bottom-0 z-40 w-[368px] xl:w-[396px] border-l border-[var(--dojo-border)] bg-[var(--dojo-surface)]/95 backdrop-blur-md shadow-2xl flex flex-col min-h-0"
+            className="absolute top-12 right-0 bottom-0 z-40 w-[372px] xl:w-[404px] border-l border-[var(--dojo-border)] bg-[var(--dojo-surface)]/97 shadow-2xl flex flex-col min-h-0"
           >
             <div className="shrink-0 p-3.5 border-b border-[var(--dojo-border)]">
-              <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
+              <div className="grid grid-cols-5 gap-1 p-1 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]">
                 {(
                   [
-                    { id: 'curriculum', label: '循序教程' },
-                    { id: 'pattern', label: '力學套路' },
-                    { id: 'finger', label: '八指分練' },
-                    { id: 'reinforce', label: '錯慢強化' },
+                    { id: 'koch', label: '科赫' },
+                    { id: 'curriculum', label: '教程' },
+                    { id: 'pattern', label: '套路' },
+                    { id: 'finger', label: '八指' },
+                    { id: 'reinforce', label: '強化' },
                   ] as Array<{ id: BrowseAxis; label: string }>
                 ).map((tab) => {
                   const isReinforce = tab.id === 'reinforce';
@@ -1862,9 +2104,10 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                           startReinforceDeck();
                         } else {
                           setBrowseAxis(tab.id);
+                          if (tab.id === 'koch') setRepTarget(1);
                         }
                       }}
-                      className={`inline-flex items-center justify-center gap-1 py-1.5 px-1 text-[11px] xl:text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`inline-flex items-center justify-center gap-0.5 py-1.5 px-1 text-[11px] xl:text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                         browseAxis === tab.id
                           ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
                           : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
@@ -1889,6 +2132,179 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
+              {browseAxis === 'koch' && (
+                <div className="space-y-3.5">
+                  {/* Koch Window Status Card */}
+                  <div className="p-3 rounded-xl border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)]/70 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-semibold text-[var(--dojo-text-bright)]">
+                          {t('科赫微閉環解鎖')}（{kochGate.windowSize}/{kochGate.maxWindowSize}{' '}
+                          {t('根')}）
+                        </div>
+                        <div className="text-[11px] text-[var(--dojo-text-muted)] mt-0.5">
+                          {t('當前小集合即可純盲拼出')} {kochGate.unlockedCharsCount} {t('個常用漢字')}
+                        </div>
+                      </div>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={kochGate.windowSize <= 2}
+                          onClick={() => {
+                            synth.playClick();
+                            setKochStore((prev) => advanceKochWindow(prev, -KOCH_STEP_SIZE));
+                          }}
+                          title={t('縮小 2 根')}
+                          className="p-1 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] disabled:opacity-35 cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!kochGate.canAdvanceMore}
+                          onClick={() => {
+                            synth.playClick();
+                            setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE));
+                          }}
+                          title={t('手動解鎖下 2 根')}
+                          className="p-1 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] disabled:opacity-35 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setKochStore((prev) => shuffleKochRound(prev));
+                          }}
+                          title={t('換一批混練順序')}
+                          className="p-1 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] cursor-pointer"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Rolling Gate Progress Bar */}
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-mono-tabular text-[var(--dojo-text-sub)]">
+                        <span>
+                          {t('晉級門檻')}：{kochGate.sampleCount}/{kochGate.minSamples} {t('次')}
+                        </span>
+                        <span>
+                          ≥{kochGate.accuracyTargetPct}% · ≤{kochGate.rtTargetMs}ms
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[var(--dojo-surface-2)] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            kochGate.readyToAdvance
+                              ? 'bg-[var(--dojo-pine)]'
+                              : 'bg-[var(--dojo-ochre)]'
+                          }`}
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.round((kochGate.sampleCount / kochGate.minSamples) * 100)
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono-tabular">
+                      <div className="px-2.5 py-1.5 rounded-lg bg-[var(--dojo-surface)]/80 border border-[var(--dojo-border)] flex justify-between">
+                        <span className="text-[var(--dojo-text-muted)]">{t('近12次準確')}</span>
+                        <span className="font-semibold text-[var(--dojo-text-bright)]">
+                          {kochGate.accuracyPct !== null ? `${kochGate.accuracyPct}%` : '—'}
+                        </span>
+                      </div>
+                      <div className="px-2.5 py-1.5 rounded-lg bg-[var(--dojo-surface)]/80 border border-[var(--dojo-border)] flex justify-between">
+                        <span className="text-[var(--dojo-text-muted)]">{t('平均起手')}</span>
+                        <span className="font-semibold text-[var(--dojo-text-bright)]">
+                          {kochGate.avgRtMs !== null ? `${kochGate.avgRtMs}ms` : '—'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {kochGate.readyToAdvance && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          synth.playClick();
+                          setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE));
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[var(--dojo-ochre)] text-[#0b1017] text-xs font-semibold hover:brightness-110 transition-all cursor-pointer"
+                      >
+                        <span>
+                          {t('已達盲打門檻 · 解鎖下')} {kochGate.nextRadicals.length} {t('根')}（
+                          {kochGate.nextRadicals.join(' · ')}）
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Direction Force Color Legend (Pre-linguistic visual cue guide) */}
+                  <div className="px-3 py-2 rounded-lg border border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)]/40 text-[11px] text-[var(--dojo-text-sub)] space-y-1">
+                    <div className="font-medium text-[var(--dojo-text)]">
+                      {t('發力色彩直覺（免記字母 · 直觀排位）')}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#4fd4e8]" />
+                        <span>{t('上推前伸')}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#f4b96c]" />
+                        <span>{t('中排穩落')}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#f07867]" />
+                        <span>{t('下排回勾')}</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Unlocked Radicals Grid */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--dojo-text-muted)]">
+                      <span>{t('已解鎖字根（亮邊為本輪新入 2 根）')}</span>
+                      <span className="font-mono-tabular">{kochUnlockedRadicals.length}</span>
+                    </div>
+                    <div className="grid grid-cols-6 gap-1.5 max-h-[168px] overflow-y-auto pr-0.5">
+                      {kochUnlockedRadicals.map((entry, idx) => {
+                        const isFrontier = idx >= kochUnlockedRadicals.length - KOCH_STEP_SIZE;
+                        const peers = getSharedGesturePeers(kochStore.windowSize, entry.radical);
+                        return (
+                          <div
+                            key={entry.radical}
+                            title={
+                              peers.length > 0
+                                ? `${t('同勢復用')}：${t('與')}「${peers.join('·')}」${t('同招')}`
+                                : undefined
+                            }
+                            className={`relative flex items-center justify-center py-1.5 rounded-lg border font-display text-base leading-none ${
+                              isFrontier
+                                ? 'border-[var(--dojo-ochre)] bg-[var(--dojo-ochre-wash)]/45 text-[var(--dojo-text-bright)] font-medium'
+                                : 'border-[var(--dojo-border)] bg-[var(--dojo-surface-inset)]/60 text-[var(--dojo-text)]'
+                            }`}
+                          >
+                            {entry.radical}
+                            {peers.length > 0 && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--dojo-pine)]"
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {browseAxis === 'curriculum' && (
                 <div className="divide-y divide-[var(--dojo-border)]">
                   {MOTOR_CURRICULUM_STAGES.map((st, sIdx) => {
@@ -2569,10 +2985,10 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               </div>
               <div className="flex items-center justify-between text-[11px] text-[var(--dojo-text-muted)] font-mono-tabular">
                 <span>
-                  {t('純空間靜音')}：{silentAvgRt !== null ? `${silentAvgRt}ms` : '—'}
+                  {t('純靜音起手')}：{silentAvgRt !== null ? `${silentAvgRt}ms` : '—'}
                 </span>
                 <span>
-                  {t('力學聲紋')}：{audioAvgRt !== null ? `${audioAvgRt}ms` : '—'}
+                  {t('節拍輔助')}：{rhythmAvgRt !== null ? `${rhythmAvgRt}ms` : '—'}
                 </span>
               </div>
             </div>

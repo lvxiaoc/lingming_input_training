@@ -372,6 +372,56 @@ class DojoSynth {
       tickOsc.stop(now + 0.035);
     }
   }
+
+  /**
+   * Non-melodic, pitch-neutral tactile wood/mechanical rhythm pulse.
+   * Designed specifically to reinforce temporal rhythm chunks during master demonstrations
+   * without encoding key positions into musical melodies (safe for silent real-world writing).
+   */
+  public playTactileBeat(opts: {
+    hand: 'left' | 'right';
+    isFinalBeat: boolean;
+    isDemo: boolean;
+    volumeScale?: number;
+  }): void {
+    const ctx = this.ensureContext(true);
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = Math.max(0.1, Math.min(1.2, opts.volumeScale ?? 1.0));
+
+    // Neutral mechanical thock / wooden clack (no musical note/scale encoding)
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    const startHz = opts.isFinalBeat ? 215 : 178;
+    const endHz = opts.isFinalBeat ? 76 : 64;
+    const decay = opts.isFinalBeat ? 0.044 : 0.032;
+    const peak = (opts.isDemo ? 0.055 : 0.072) * vol;
+
+    osc.frequency.setValueAtTime(startHz, now);
+    osc.frequency.exponentialRampToValueAtTime(endHz, now + decay);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(opts.isFinalBeat ? 520 : 410, now);
+    filter.Q.setValueAtTime(1.1, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + decay + 0.006);
+
+    if (typeof ctx.createStereoPanner === 'function') {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(opts.hand === 'left' ? -0.34 : 0.34, now);
+      osc.connect(filter).connect(gain).connect(panner).connect(ctx.destination);
+    } else {
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+    }
+
+    osc.start(now);
+    osc.stop(now + decay + 0.015);
+  }
 }
 
 export const synth = new DojoSynth();

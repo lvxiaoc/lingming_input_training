@@ -7,6 +7,7 @@ import {
   applyHandStyle3D,
   createArticulatedHand3D,
   DeskMode3D,
+  getRowEnergyHex,
   Hand3DTheme,
   HandRig3D,
   HandVisualStyle3D,
@@ -105,6 +106,12 @@ export interface Hand3DSceneState {
   showFingertipTrail?: boolean;
   /** Optional externally synchronized strike wave [0..1] for continuous beat-locked choreography */
   demoStrikePhase?: number;
+  /** Optional beat-normalized phase [0..1] driving the dorsal tendon -> fingertip Qi charge wave */
+  demoBeatProgress?: number;
+  /** Intensity multiplier for kinetic energy flow (e.g. 1.0 slow pass -> 0.72 fast reflex pass) */
+  kineticEnergyAmp?: number;
+  /** Enable directional finger color energy flow & fingertip peak glow (default true) */
+  kineticFlowEnabled?: boolean;
   /** Current demo beat duration in ms to scale hand joint responsiveness */
   tempoMs?: number;
 }
@@ -193,6 +200,13 @@ export class Hand3DSceneController {
   private trailMat: THREE.LineBasicMaterial;
   private trailFilled = false;
 
+
+  // Fingertip Peak Force Halo Sprites (left & right)
+  private leftTipHalo: THREE.Sprite;
+  private leftTipHaloMat: THREE.SpriteMaterial;
+  private rightTipHalo: THREE.Sprite;
+  private rightTipHaloMat: THREE.SpriteMaterial;
+
   // State & animation
   private state: Hand3DSceneState;
   private targetCameraPos = new THREE.Vector3();
@@ -215,8 +229,24 @@ export class Hand3DSceneController {
   // Pre-allocated scratch helpers (zero GC in loop)
   private readonly _tipWorld = new THREE.Vector3();
   private readonly _camOffset = new THREE.Vector3();
-  private readonly _contactLeft: ActiveFingerContact = { active: false, x: 0, y: 0, z: 0, intensity: 0 };
-  private readonly _contactRight: ActiveFingerContact = { active: false, x: 0, y: 0, z: 0, intensity: 0 };
+  private readonly _contactLeft: ActiveFingerContact = {
+    active: false,
+    x: 0,
+    y: 0,
+    z: 0,
+    intensity: 0,
+    row: 'home',
+    finger: null,
+  };
+  private readonly _contactRight: ActiveFingerContact = {
+    active: false,
+    x: 0,
+    y: 0,
+    z: 0,
+    intensity: 0,
+    row: 'home',
+    finger: null,
+  };
   private readonly _geometriesToDispose: THREE.BufferGeometry[] = [];
   private readonly _materialsToDispose: THREE.Material[] = [];
   private readonly _texturesToDispose: THREE.Texture[] = [];
@@ -509,6 +539,40 @@ export class Hand3DSceneController {
     this.trailLine.frustumCulled = false;
     this.scene.add(this.trailLine);
 
+
+    // 12. Fingertip Peak Force Halos (left & right)
+    this.leftTipHaloMat = this.trackMat(
+      new THREE.SpriteMaterial({
+        map: discTex,
+        color: 0xffe9c2,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    this.leftTipHalo = new THREE.Sprite(this.leftTipHaloMat);
+    this.leftTipHalo.visible = false;
+    this.leftTipHalo.renderOrder = 15;
+    this.scene.add(this.leftTipHalo);
+
+    this.rightTipHaloMat = this.trackMat(
+      new THREE.SpriteMaterial({
+        map: discTex,
+        color: 0xffe9c2,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    this.rightTipHalo = new THREE.Sprite(this.rightTipHaloMat);
+    this.rightTipHalo.visible = false;
+    this.rightTipHalo.renderOrder = 15;
+    this.scene.add(this.rightTipHalo);
+
     this.applyTheme(initialState.theme);
     this.applyDeskMode(initialState.deskMode);
     this.applyVisualSettings();
@@ -522,6 +586,7 @@ export class Hand3DSceneController {
     this.lastFrameMs = performance.now();
     this.scheduleNextFrame();
   }
+
 
   private trackGeo<T extends THREE.BufferGeometry>(g: T): T {
     this._geometriesToDispose.push(g);
@@ -679,6 +744,7 @@ export class Hand3DSceneController {
     const prevOpacity = this.state.opacity;
     const prevWarm = this.state.warmActiveFinger;
     const prevFade = this.state.midPalmFade;
+    const prevKinetic = this.state.kineticFlowEnabled;
 
     this.state = { ...this.state, ...next };
 
@@ -693,7 +759,8 @@ export class Hand3DSceneController {
       this.state.style !== prevStyle ||
       this.state.opacity !== prevOpacity ||
       this.state.warmActiveFinger !== prevWarm ||
-      this.state.midPalmFade !== prevFade
+      this.state.midPalmFade !== prevFade ||
+      this.state.kineticFlowEnabled !== prevKinetic
     ) {
       this.applyVisualSettings();
     }
@@ -801,6 +868,7 @@ export class Hand3DSceneController {
   }
 
   private applyVisualSettings(): void {
+    const kineticOn = this.state.kineticFlowEnabled !== false;
     applyHandStyle3D(
       this.leftHand,
       this.state.style,
@@ -808,7 +876,8 @@ export class Hand3DSceneController {
       this.state.opacity,
       this.state.warmActiveFinger,
       this.state.midPalmFade,
-      this.isSoftwareGl
+      this.isSoftwareGl,
+      kineticOn
     );
     applyHandStyle3D(
       this.rightHand,
@@ -817,7 +886,8 @@ export class Hand3DSceneController {
       this.state.opacity,
       this.state.warmActiveFinger,
       this.state.midPalmFade,
-      this.isSoftwareGl
+      this.isSoftwareGl,
+      kineticOn
     );
   }
 
@@ -965,6 +1035,8 @@ export class Hand3DSceneController {
         elapsed: this.elapsed,
         motionAmp: this.state.motionAmp,
         demoStrikePhase: demoWave,
+        demoBeatProgress: this.state.demoBeatProgress,
+        kineticEnergyAmp: this.state.kineticEnergyAmp,
         tapImpact: this.tapImpactLeft,
         dt,
         airClearance: isAirMode,
@@ -982,6 +1054,8 @@ export class Hand3DSceneController {
         elapsed: this.elapsed,
         motionAmp: this.state.motionAmp,
         demoStrikePhase: demoWave,
+        demoBeatProgress: this.state.demoBeatProgress,
+        kineticEnergyAmp: this.state.kineticEnergyAmp,
         tapImpact: this.tapImpactRight,
         dt,
         airClearance: isAirMode,
@@ -989,6 +1063,7 @@ export class Hand3DSceneController {
       },
       this._contactRight
     );
+
 
     updateHandAccentShading(
       this.leftHand,
@@ -1013,7 +1088,11 @@ export class Hand3DSceneController {
     this.leftHandShadow.position.set(this.leftHand.state.x, -0.24, this.leftHand.state.z - 3.0);
     this.rightHandShadow.position.set(this.rightHand.state.x, -0.24, this.rightHand.state.z - 3.0);
 
-    // 5. Optional subtle contact ripple ring (disabled when showContactRipple === false)
+    // 5. Update Fingertip Peak Force Halo Sprites (left & right)
+    this.updateTipHalo(this.leftHand, this._contactLeft, this.leftTipHalo, this.leftTipHaloMat);
+    this.updateTipHalo(this.rightHand, this._contactRight, this.rightTipHalo, this.rightTipHaloMat);
+
+    // 5d. Optional subtle legacy contact ripple ring (disabled when showContactRipple === false)
     const activeContact = this._contactLeft.active
       ? this._contactLeft
       : this._contactRight.active
@@ -1084,6 +1163,37 @@ export class Hand3DSceneController {
 
     this.scheduleNextFrame();
   };
+
+  private updateTipHalo(
+    rig: HandRig3D,
+    contact: ActiveFingerContact,
+    sprite: THREE.Sprite,
+    mat: THREE.SpriteMaterial
+  ): void {
+    if (
+      this.state.kineticFlowEnabled === false ||
+      !contact.active ||
+      !contact.finger ||
+      contact.intensity < 0.08
+    ) {
+      sprite.visible = false;
+      return;
+    }
+    const fRig = rig.fingers[contact.finger];
+    rig.root.updateMatrixWorld(true);
+    fRig.tipMarker.getWorldPosition(this._tipWorld);
+    const hex = getRowEnergyHex(contact.row, this.state.theme);
+    const isNight = this.state.theme === 'night';
+    const amp = this.state.kineticEnergyAmp ?? 1.0;
+
+    sprite.visible = true;
+    sprite.position.copy(this._tipWorld);
+    const s = 0.65 + contact.intensity * 0.65;
+    sprite.scale.set(s, s, 1);
+    mat.color.setHex(hex.lit);
+    mat.blending = isNight ? THREE.AdditiveBlending : THREE.NormalBlending;
+    mat.opacity = contact.intensity * amp * (isNight ? 0.56 : 0.38);
+  }
 
   private updateFingertipTrail(
     activeHand: 'left' | 'right' | null,
