@@ -1,5 +1,11 @@
-import { LINGMING_CHAMBERS, LINGMING_CHAR_SPLITS, encodeLingmingRoots } from './lingming';
+import {
+  LINGMING_CHAMBERS,
+  LINGMING_CHAR_SPLITS,
+  encodeLingmingRoots,
+  normalizeLingmingRoot,
+} from './lingming';
 import { getExtendedLingmingMap } from './lingmingExtendedSplits';
+import { SOMATIC_A2_RAW_TABLE } from './somaticA2Table';
 
 export type MotorHand = 'left' | 'right';
 export type FingerId = 'L4' | 'L3' | 'L2' | 'L1' | 'R1' | 'R2' | 'R3' | 'R4';
@@ -378,8 +384,45 @@ const CURATED_COMBO_CHARS = [
 
 let cachedRadicalMotifs: MotorMotifItem[] | null = null;
 let cachedComboMotifs: MotorMotifItem[] | null = null;
+let cachedA2RadicalMotifs: MotorMotifItem[] | null = null;
+let cachedA2ComboMotifs: MotorMotifItem[] | null = null;
 
-export function getAllRadicalMotifs(): MotorMotifItem[] {
+function encodeRootsA2Inline(roots: string[]): string {
+  const codes = roots.map((r) => {
+    const nr = normalizeLingmingRoot(r);
+    return (SOMATIC_A2_RAW_TABLE[nr] ?? SOMATIC_A2_RAW_TABLE[r] ?? 'dke').toLowerCase();
+  });
+  const n = codes.length;
+  if (n === 0) return '';
+  if (n === 1) return codes[0];
+  if (n === 2) return `${codes[0][0]}${codes[0][1]}${codes[1][0]}${codes[1][2]}`;
+  if (n === 3) return `${codes[0][0]}${codes[1][0]}${codes[2][0]}${codes[2][2]}`;
+  return `${codes[0][0]}${codes[1][0]}${codes[2][0]}${codes[n - 1][0]}`;
+}
+
+export function getAllRadicalMotifs(scheme: 'lingming' | 'somatic_a2' = 'lingming'): MotorMotifItem[] {
+  if (scheme === 'somatic_a2') {
+    if (cachedA2RadicalMotifs) return cachedA2RadicalMotifs;
+    const list: MotorMotifItem[] = [];
+    const seen = new Set<string>();
+    for (const chamber of LINGMING_CHAMBERS) {
+      for (const cluster of chamber.clusters) {
+        for (const rad of cluster.radicals) {
+          const nr = normalizeLingmingRoot(rad.char);
+          if (seen.has(nr)) continue;
+          const a2Code = (SOMATIC_A2_RAW_TABLE[nr] ?? SOMATIC_A2_RAW_TABLE[rad.char])?.toLowerCase();
+          if (!a2Code) continue;
+          seen.add(nr);
+          const item = buildMotifItem(`a2-rad-${rad.char}-${a2Code}`, rad.char, a2Code, rad.rank, false);
+          if (item) list.push(item);
+        }
+      }
+    }
+    list.sort((a, b) => a.freqRank - b.freqRank || a.resistanceScore - b.resistanceScore);
+    cachedA2RadicalMotifs = list;
+    return list;
+  }
+
   if (cachedRadicalMotifs) return cachedRadicalMotifs;
   const list: MotorMotifItem[] = [];
   const seen = new Set<string>();
@@ -400,7 +443,24 @@ export function getAllRadicalMotifs(): MotorMotifItem[] {
   return list;
 }
 
-export function getAllComboMotifs(): MotorMotifItem[] {
+export function getAllComboMotifs(scheme: 'lingming' | 'somatic_a2' = 'lingming'): MotorMotifItem[] {
+  if (scheme === 'somatic_a2') {
+    if (cachedA2ComboMotifs) return cachedA2ComboMotifs;
+    const splitMap = new Map<string, string[]>(LINGMING_CHAR_SPLITS);
+    const extMap = getExtendedLingmingMap();
+    const list: MotorMotifItem[] = [];
+    CURATED_COMBO_CHARS.forEach((ch, idx) => {
+      const roots = splitMap.get(ch) ?? extMap.get(ch)?.roots;
+      if (!roots || roots.length === 0) return;
+      const encoded = encodeRootsA2Inline(roots);
+      if (!encoded || encoded.length < 2 || encoded.length > 4) return;
+      const item = buildMotifItem(`a2-combo-${ch}-${encoded}`, ch, encoded, idx + 1, true, roots);
+      if (item) list.push(item);
+    });
+    cachedA2ComboMotifs = list;
+    return list;
+  }
+
   if (cachedComboMotifs) return cachedComboMotifs;
   const splitMap = new Map<string, string[]>(LINGMING_CHAR_SPLITS);
   const extMap = getExtendedLingmingMap();
@@ -417,7 +477,7 @@ export function getAllComboMotifs(): MotorMotifItem[] {
   return list;
 }
 
-export function getPatternCounts(): Record<MotorPatternId, number> {
+export function getPatternCounts(scheme: 'lingming' | 'somatic_a2' = 'lingming'): Record<MotorPatternId, number> {
   const counts: Record<MotorPatternId, number> = {
     mirror_clap: 0,
     pendulum_alt: 0,
@@ -426,27 +486,32 @@ export function getPatternCounts(): Record<MotorPatternId, number> {
     single_palm_trio: 0,
     combo_flow: 0,
   };
-  for (const r of getAllRadicalMotifs()) {
+  for (const r of getAllRadicalMotifs(scheme)) {
     counts[r.patternId] += 1;
   }
-  counts.combo_flow = getAllComboMotifs().length;
+  counts.combo_flow = getAllComboMotifs(scheme).length;
   return counts;
 }
 
-export function getMotifsByPattern(patternId: MotorPatternId, coreOnly = false): MotorMotifItem[] {
+export function getMotifsByPattern(
+  patternId: MotorPatternId,
+  coreOnly = false,
+  scheme: 'lingming' | 'somatic_a2' = 'lingming'
+): MotorMotifItem[] {
   if (patternId === 'combo_flow') {
-    return getAllComboMotifs();
+    return getAllComboMotifs(scheme);
   }
-  const all = getAllRadicalMotifs().filter((m) => m.patternId === patternId);
+  const all = getAllRadicalMotifs(scheme).filter((m) => m.patternId === patternId);
   return coreOnly ? all.filter((m) => m.freqRank <= 5) : all;
 }
 
 export function getMotifsByFinger(
   fingerId: FingerId,
   reachFilter: ReachVector | 'all' = 'all',
-  coreOnly = false
+  coreOnly = false,
+  scheme: 'lingming' | 'somatic_a2' = 'lingming'
 ): MotorMotifItem[] {
-  const all = getAllRadicalMotifs().filter((m) => {
+  const all = getAllRadicalMotifs(scheme).filter((m) => {
     if (m.startFingerId !== fingerId) return false;
     if (reachFilter !== 'all' && m.startReach !== reachFilter) return false;
     if (coreOnly && m.freqRank > 5) return false;
@@ -455,9 +520,12 @@ export function getMotifsByFinger(
   return all;
 }
 
-export function getAvailableReachesForFinger(fingerId: FingerId): ReachVector[] {
+export function getAvailableReachesForFinger(
+  fingerId: FingerId,
+  scheme: 'lingming' | 'somatic_a2' = 'lingming'
+): ReachVector[] {
   const set = new Set<ReachVector>();
-  for (const m of getAllRadicalMotifs()) {
+  for (const m of getAllRadicalMotifs(scheme)) {
     if (m.startFingerId === fingerId) {
       set.add(m.startReach);
     }
@@ -466,7 +534,7 @@ export function getAvailableReachesForFinger(fingerId: FingerId): ReachVector[] 
   return order.filter((r) => set.has(r));
 }
 
-export function getFingerCounts(): Record<FingerId, number> {
+export function getFingerCounts(scheme: 'lingming' | 'somatic_a2' = 'lingming'): Record<FingerId, number> {
   const counts: Record<FingerId, number> = {
     L4: 0,
     L3: 0,
@@ -477,7 +545,7 @@ export function getFingerCounts(): Record<FingerId, number> {
     R3: 0,
     R4: 0,
   };
-  for (const m of getAllRadicalMotifs()) {
+  for (const m of getAllRadicalMotifs(scheme)) {
     counts[m.startFingerId] += 1;
   }
   return counts;

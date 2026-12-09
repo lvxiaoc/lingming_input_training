@@ -100,6 +100,8 @@ import { TopologicalJourneyPalace } from './components/TopologicalJourneyPalace'
 import { PalmGestureDojo } from './components/PalmGestureDojo';
 import { Hand3DStudio } from './components/Hand3DStudio';
 import { BrowseAxis, MotorMotifDojo } from './components/MotorMotifDojo';
+import { SomaticA2Lab } from './components/SomaticA2Lab';
+import { MotorSchemeId, saveMotorScheme } from './data/somaticA2Scheme';
 import { CURRICULUM_LAYERS, loadMotorFamiliarityStore } from './data/motorCurriculum';
 import { analyzeMotorDiagnostics, loadMotorDiagnosticsStore } from './data/motorDiagnostics';
 import { PeripheralPalmKeyboard } from './components/PeripheralPalmKeyboard';
@@ -129,6 +131,7 @@ type GameState =
   | 'PALM_GESTURE'
   | 'HAND_3D_STUDIO'
   | 'MOTOR_MOTIF'
+  | 'SOMATIC_A2_LAB'
   | 'PLAYING'
   | 'PAUSED'
   | 'ROUND_SUMMARY'
@@ -175,6 +178,12 @@ export default function App() {
   );
   const [decompositionTab, setDecompositionTab] = useState<DecompositionTab>('rules');
   const [motorMotifInitialAxis, setMotorMotifInitialAxis] = useState<BrowseAxis>('curriculum');
+  const [motorMotifInitialScheme, setMotorMotifInitialScheme] = useState<MotorSchemeId | undefined>(
+    undefined
+  );
+  const [somaticLabReturnTo, setSomaticLabReturnTo] = useState<'TITLE_MENU' | 'MOTOR_MOTIF'>(
+    'TITLE_MENU'
+  );
   const [palaceMapInitialView, setPalaceMapInitialView] = useState<'keyboard' | 'atlas'>('keyboard');
   const [palaceTrainerConfig, setPalaceTrainerConfig] = useState<{
     key: string;
@@ -665,10 +674,19 @@ export default function App() {
     focusKeys && focusKeys.length === 1 && activeScheme.isLingming ? focusKeys[0] : null;
   const nextPalaceKey = singleChamberKey ? getNextPalaceKey(singleChamberKey) : null;
 
-  const launchMotorMotif = useCallback((axis: BrowseAxis = 'curriculum') => {
-    setMotorMotifInitialAxis(axis);
-    setGameState('MOTOR_MOTIF');
-  }, []);
+  const launchMotorMotif = useCallback(
+    (axis: BrowseAxis = 'curriculum', scheme?: MotorSchemeId) => {
+      if (scheme) {
+        saveMotorScheme(scheme);
+        setMotorMotifInitialScheme(scheme);
+      } else {
+        setMotorMotifInitialScheme(undefined);
+      }
+      setMotorMotifInitialAxis(axis);
+      setGameState('MOTOR_MOTIF');
+    },
+    []
+  );
 
   const motorHomeDiagnostics = useMemo(() => {
     if (gameState !== 'TITLE_MENU') return null;
@@ -1387,6 +1405,19 @@ export default function App() {
                             <span>{t('進入八指流式純肌肉訓練')}</span>
                           </span>
                           <ArrowRight className="w-4 h-4 shrink-0" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            synth.playClick();
+                            setSomaticLabReturnTo('TITLE_MENU');
+                            setGameState('SOMATIC_A2_LAB');
+                          }}
+                          className="inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-semibold rounded-xl border border-[var(--dojo-border-strong)] bg-[var(--dojo-panel-alt)] hover:border-[var(--dojo-ochre)]/70 hover:text-[var(--dojo-text-bright)] text-[var(--dojo-text)] transition-all cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <Compass className="w-4 h-4 text-[var(--dojo-ochre)] shrink-0" />
+                          <span>{t('平移流 T12 · 肌流實驗台')}</span>
                         </button>
 
                         {motorHomeDiagnostics && motorHomeDiagnostics.reinforceItems.length > 0 && (
@@ -2136,6 +2167,21 @@ export default function App() {
           onBackToHome={() => setGameState('TITLE_MENU')}
           onSwitchTrainingMode={handleSwitchTrainingMode}
           initialBrowseAxis={motorMotifInitialAxis}
+          initialScheme={motorMotifInitialScheme}
+          onOpenSomaticA2Lab={() => {
+            setSomaticLabReturnTo('MOTOR_MOTIF');
+            setGameState('SOMATIC_A2_LAB');
+          }}
+        />
+      )}
+
+      {/* ==================== SOMATIC A2 25-KEY SELF-DELIMITING LAB ==================== */}
+      {gameState === 'SOMATIC_A2_LAB' && (
+        <SomaticA2Lab
+          themeMode={themeMode}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => setGameState(somaticLabReturnTo)}
+          onLaunchA2Dojo={(axis = 'koch') => launchMotorMotif(axis, 'somatic_a2')}
         />
       )}
 
@@ -2154,7 +2200,8 @@ export default function App() {
         gameState !== 'TOPOLOGICAL_PALACE' &&
         gameState !== 'PALM_GESTURE' &&
         gameState !== 'HAND_3D_STUDIO' &&
-        gameState !== 'MOTOR_MOTIF' && (
+        gameState !== 'MOTOR_MOTIF' &&
+        gameState !== 'SOMATIC_A2_LAB' && (
         <div className="relative z-10 w-full h-full flex flex-col">
           {/* Unified Top Navigation Bar + Quiet Telemetry & Practical Controls */}
           <header className="shrink-0 h-12 px-4 sm:px-6 bg-[var(--dojo-header)] wash:bg-[var(--dojo-header)]/88 wash:backdrop-blur-sm border-b border-[var(--dojo-border)] flex items-center justify-between gap-2.5 z-30">

@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowRight,
   Check,
+  Compass,
   Flame,
   Minus,
   PanelRightClose,
@@ -78,6 +79,12 @@ import {
   recordKochSample,
   shuffleKochRound,
 } from '../data/motorKoch';
+import {
+  getSomaticA2Radical,
+  loadMotorScheme,
+  MotorSchemeId,
+  saveMotorScheme,
+} from '../data/somaticA2Scheme';
 import { LINGMING_SCHEME } from '../data/schemes';
 import {
   loadMasteryStore,
@@ -99,7 +106,9 @@ export interface MotorMotifDojoProps {
   onChangeThemeMode: (next: ThemeMode) => void;
   onBackToHome: () => void;
   onSwitchTrainingMode: (mode: TrainingShellMode) => void;
+  onOpenSomaticA2Lab?: () => void;
   initialBrowseAxis?: BrowseAxis;
+  initialScheme?: MotorSchemeId;
 }
 
 export type BrowseAxis = 'koch' | 'curriculum' | 'pattern' | 'finger' | 'reinforce';
@@ -159,16 +168,25 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   onChangeThemeMode,
   onBackToHome,
   onSwitchTrainingMode,
+  onOpenSomaticA2Lab,
   initialBrowseAxis = 'curriculum',
+  initialScheme,
 }) => {
   const t = useUiText();
   const isNight = themeMode === 'night';
+
+  // Active Motor Encoding Scheme: 'lingming' (宇浩·靈明原版) vs 'somatic_a2' (肌流 A2 · 25鍵純肌肉自分割)
+  const [motorScheme, setMotorScheme] = useState<MotorSchemeId>(
+    () => initialScheme ?? loadMotorScheme()
+  );
 
   // Persisted 8-stage curriculum + Koch micro-window + per-character familiarity + biomechanical diagnostics stores
   const [progress, setProgress] = useState<CurriculumProgressStore>(() =>
     loadCurriculumProgress()
   );
-  const [kochStore, setKochStore] = useState<KochProgressStore>(() => loadKochProgress());
+  const [kochStore, setKochStore] = useState<KochProgressStore>(() =>
+    loadKochProgress(initialScheme ?? loadMotorScheme())
+  );
   const [familiarityStore, setFamiliarityStore] = useState<MotorFamiliarityStore>(() =>
     loadMotorFamiliarityStore()
   );
@@ -278,11 +296,11 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     };
   }, [clearChromeHideTimer]);
 
-  const patternCounts = useMemo(() => getPatternCounts(), []);
-  const fingerCounts = useMemo(() => getFingerCounts(), []);
+  const patternCounts = useMemo(() => getPatternCounts(motorScheme), [motorScheme]);
+  const fingerCounts = useMemo(() => getFingerCounts(motorScheme), [motorScheme]);
   const availableReaches = useMemo(
-    () => getAvailableReachesForFinger(selectedFinger),
-    [selectedFinger]
+    () => getAvailableReachesForFinger(selectedFinger, motorScheme),
+    [selectedFinger, motorScheme]
   );
 
   const diagnosticsAnalysis = useMemo(
@@ -309,24 +327,29 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
   const startReinforceDeck = useCallback(
     (opts?: { focusKey?: string | null; focusLabel?: string | null }) => {
       const focusKey = opts?.focusKey ?? null;
-      let units = buildReinforceUnits(diagnosticsAnalysis.reinforceItems, focusKey);
+      let units =
+        motorScheme === 'lingming'
+          ? buildReinforceUnits(diagnosticsAnalysis.reinforceItems, focusKey)
+          : [];
       if (units.length === 0 && focusKey) {
         const vec = KEY_MOTOR_VECTORS[focusKey];
         if (vec) {
-          const reachMotifs = getMotifsByFinger(vec.fingerId, vec.reach, false);
+          const reachMotifs = getMotifsByFinger(vec.fingerId, vec.reach, false, motorScheme);
           const fallbackMotifs =
-            reachMotifs.length > 0 ? reachMotifs : getMotifsByFinger(vec.fingerId, 'all', false);
+            reachMotifs.length > 0
+              ? reachMotifs
+              : getMotifsByFinger(vec.fingerId, 'all', false, motorScheme);
           units = fallbackMotifs.slice(0, 12).map(motifToDrillUnit);
         }
       }
       if (units.length === 0) {
         units = diagnosticsAnalysis.weakVectors
           .slice(0, 3)
-          .flatMap((v) => getMotifsByFinger(v.fingerId, v.reach, false).slice(0, 4))
+          .flatMap((v) => getMotifsByFinger(v.fingerId, v.reach, false, motorScheme).slice(0, 4))
           .map(motifToDrillUnit);
       }
       if (units.length === 0) {
-        units = buildStageLayerDeck(stageId, 'radicals').slice(0, 8);
+        units = buildStageLayerDeck(stageId, 'radicals', motorScheme).slice(0, 8);
       }
       setReinforceDeckUnits(units);
       setReinforceFocusLabel(opts?.focusLabel ?? null);
@@ -334,19 +357,22 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
       setLayerCompletedBanner(false);
       setBrowseAxis('reinforce');
     },
-    [diagnosticsAnalysis.reinforceItems, diagnosticsAnalysis.weakVectors, stageId]
+    [diagnosticsAnalysis.reinforceItems, diagnosticsAnalysis.weakVectors, stageId, motorScheme]
   );
 
-  const kochGate = useMemo(() => evaluateKochGate(kochStore), [kochStore]);
+  const kochGate = useMemo(
+    () => evaluateKochGate(kochStore, motorScheme),
+    [kochStore, motorScheme]
+  );
   const kochUnlockedRadicals = useMemo(
-    () => getUnlockedKochRadicals(kochStore.windowSize),
-    [kochStore.windowSize]
+    () => getUnlockedKochRadicals(kochStore.windowSize, motorScheme),
+    [kochStore.windowSize, motorScheme]
   );
 
-  // Keep Koch deck strictly keyed on windowSize + roundSeed so recording samples NEVER resets cursor!
+  // Keep Koch deck strictly keyed on windowSize + roundSeed + motorScheme so recording samples NEVER resets cursor!
   const kochDeck = useMemo(
-    () => buildKochMicroDeck(kochStore.windowSize, kochStore.roundSeed),
-    [kochStore.windowSize, kochStore.roundSeed]
+    () => buildKochMicroDeck(kochStore.windowSize, kochStore.roundSeed, motorScheme),
+    [kochStore.windowSize, kochStore.roundSeed, motorScheme]
   );
 
   const deck: CurriculumDrillUnit[] = useMemo(() => {
@@ -355,15 +381,15 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     }
     if (browseAxis === 'reinforce') {
       if (reinforceDeckUnits.length > 0) return reinforceDeckUnits;
-      return buildStageLayerDeck(stageId, 'radicals').slice(0, 8);
+      return buildStageLayerDeck(stageId, 'radicals', motorScheme).slice(0, 8);
     }
     if (browseAxis === 'curriculum') {
-      return buildStageLayerDeck(stageId, layerId);
+      return buildStageLayerDeck(stageId, layerId, motorScheme);
     }
     if (browseAxis === 'pattern') {
-      return getMotifsByPattern(selectedPattern, false).map(motifToDrillUnit);
+      return getMotifsByPattern(selectedPattern, false, motorScheme).map(motifToDrillUnit);
     }
-    return getMotifsByFinger(selectedFinger, selectedReach, false).map(motifToDrillUnit);
+    return getMotifsByFinger(selectedFinger, selectedReach, false, motorScheme).map(motifToDrillUnit);
   }, [
     browseAxis,
     kochDeck,
@@ -373,6 +399,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     selectedPattern,
     selectedFinger,
     selectedReach,
+    motorScheme,
   ]);
 
   // Drill Execution State
@@ -935,7 +962,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
 
       if (e.key === 'Enter' && browseAxis === 'koch' && kochGate.readyToAdvance) {
         e.preventDefault();
-        setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE));
+        setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE, motorScheme));
         return;
       }
 
@@ -1157,10 +1184,14 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
 
           if (browseAxis === 'koch') {
             setKochStore((prev) =>
-              recordKochSample(prev, {
-                clean: !charHadMiss,
-                rtMs: charRt,
-              })
+              recordKochSample(
+                prev,
+                {
+                  clean: !charHadMiss,
+                  rtMs: charRt,
+                },
+                motorScheme
+              )
             );
           }
 
@@ -1304,6 +1335,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
     wakeChrome,
     hideAllMenusNow,
     scheduleChromeAutoHide,
+    motorScheme,
   ]);
 
   const activeStageSpec = useMemo(
@@ -1328,8 +1360,52 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
               MOTOR_CURRICULUM_STAGES.findIndex((s) => s.id === stageId)
             )
           );
-    return getSharedGesturePeers(Math.max(4, scopeSize), activeCharObj.char).slice(0, 2);
-  }, [currentUnit, activeCharObj, browseAxis, kochStore.windowSize, stageId]);
+    return getSharedGesturePeers(Math.max(4, scopeSize), activeCharObj.char, motorScheme).slice(0, 2);
+  }, [currentUnit, activeCharObj, browseAxis, kochStore.windowSize, stageId, motorScheme]);
+
+  // Subtle zero-letter focal-shape spatial cue when practicing in Somatic-A2 mode
+  const activeA2FocalCue = useMemo(() => {
+    if (motorScheme !== 'somatic_a2' || !activeCharObj) return null;
+    const primaryRoot = activeCharObj.roots[0] ?? activeCharObj.char;
+    const info = getSomaticA2Radical(primaryRoot);
+    if (!info) return null;
+    const affinityText =
+      info.affinity === 'exact'
+        ? '焦點本位'
+        : info.affinity === 'near_axis'
+        ? '中指軸鄰位'
+        : '手感優遷';
+    return {
+      symbol: info.focalSymbol,
+      technique: info.focalTechnique,
+      affinityText,
+      patternLabel:
+        activeCharObj.roots.length === 1
+          ? '三拍定界 (AAB)'
+          : activeCharObj.roots.length >= 4
+          ? '四拍直上 (AAAA)'
+          : '四拍定界 (AAAB)',
+    };
+  }, [motorScheme, activeCharObj]);
+
+  const handleSwitchMotorScheme = useCallback(
+    (next: MotorSchemeId) => {
+      if (next === motorScheme) return;
+      synth.playClick();
+      saveMotorScheme(next);
+      setMotorScheme(next);
+      setKochStore(loadKochProgress(next));
+      setReinforceDeckUnits([]);
+      setItemIndex(0);
+      setRepIndex(0);
+      setBeatIndex(0);
+      setLayerCompletedBanner(false);
+      if (autoMasterDemoRef.current && scaffoldPolicy !== 'blind') {
+        fireThreePassDemo();
+      }
+    },
+    [motorScheme, scaffoldPolicy, fireThreePassDemo]
+  );
 
   const phaseHintLabel = useMemo(() => {
     if (isPlayingThreePassDemo) {
@@ -1397,6 +1473,52 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
         />
 
         <div className="flex items-center gap-2 shrink-0">
+          {/* Motor Scheme Switcher: 靈明原版 | 肌流 A2 頂功 */}
+          <div
+            role="group"
+            aria-label={t('切換純肌肉訓練方案')}
+            title={t('一鍵切換「宇浩·靈明原版」與「肌流 A2 25鍵純肌肉零空格自分割」')}
+            className="inline-flex items-center p-0.5 rounded-lg bg-[var(--dojo-surface-inset)] border border-[var(--dojo-border)]"
+          >
+            <button
+              type="button"
+              onClick={() => handleSwitchMotorScheme('lingming')}
+              className={`px-2 py-1 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                motorScheme === 'lingming'
+                  ? 'bg-[var(--dojo-surface-2)] text-[var(--dojo-text-bright)] font-semibold'
+                  : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+              }`}
+            >
+              {t('靈明原版')}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSwitchMotorScheme('somatic_a2')}
+              className={`px-2 py-1 text-xs rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                motorScheme === 'somatic_a2'
+                  ? 'bg-[var(--dojo-ochre)] text-[#0b1017] font-semibold'
+                  : 'text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)]'
+              }`}
+            >
+              {t('肌流 A2')}
+            </button>
+          </div>
+
+          {onOpenSomaticA2Lab && (
+            <button
+              type="button"
+              onClick={() => {
+                synth.playClick();
+                onOpenSomaticA2Lab();
+              }}
+              title={t('打開肌流 A2 實測對照、25 鍵中指軸空間圖譜、無空格沙盒與 Rime 導出')}
+              className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--dojo-ochre)]/45 bg-[var(--dojo-surface)] hover:bg-[var(--dojo-surface-2)] text-[var(--dojo-ochre)] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Compass className="w-3.5 h-3.5 shrink-0" />
+              <span>{t('A2 實驗台')}</span>
+            </button>
+          )}
+
           {/* Silent-First Fading Tactile Rhythm Toggle (zero musical pitch dependency!) */}
           <div
             title={t('防聽覺依賴音律控制：預設純靜音；「示範節拍」僅於慢→快示範播放無音高木軸節拍、跟打即靜音')}
@@ -1805,6 +1927,14 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                   <span aria-hidden="true">·</span>
                 </>
               )}
+              {activeA2FocalCue && (
+                <>
+                  <span className="text-[var(--dojo-ochre)]">
+                    {activeA2FocalCue.symbol} {t(activeA2FocalCue.technique)} · {t(activeA2FocalCue.affinityText)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                </>
+              )}
               <span>{phaseHintLabel}</span>
             </div>
           </div>
@@ -1821,7 +1951,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                   type="button"
                   onClick={() => {
                     synth.playClick();
-                    setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE));
+                    setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE, motorScheme));
                   }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--dojo-ochre)] text-[#0b1017] hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
                 >
@@ -2152,7 +2282,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                           disabled={kochGate.windowSize <= 2}
                           onClick={() => {
                             synth.playClick();
-                            setKochStore((prev) => advanceKochWindow(prev, -KOCH_STEP_SIZE));
+                            setKochStore((prev) => advanceKochWindow(prev, -KOCH_STEP_SIZE, motorScheme));
                           }}
                           title={t('縮小 2 根')}
                           className="p-1 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] disabled:opacity-35 cursor-pointer"
@@ -2164,7 +2294,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                           disabled={!kochGate.canAdvanceMore}
                           onClick={() => {
                             synth.playClick();
-                            setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE));
+                            setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE, motorScheme));
                           }}
                           title={t('手動解鎖下 2 根')}
                           className="p-1 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] disabled:opacity-35 cursor-pointer"
@@ -2175,7 +2305,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                           type="button"
                           onClick={() => {
                             synth.playClick();
-                            setKochStore((prev) => shuffleKochRound(prev));
+                            setKochStore((prev) => shuffleKochRound(prev, motorScheme));
                           }}
                           title={t('換一批混練順序')}
                           className="p-1 rounded-md border border-[var(--dojo-border)] bg-[var(--dojo-surface)] text-[var(--dojo-text-sub)] hover:text-[var(--dojo-text)] cursor-pointer"
@@ -2232,7 +2362,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                         type="button"
                         onClick={() => {
                           synth.playClick();
-                          setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE));
+                          setKochStore((prev) => advanceKochWindow(prev, KOCH_STEP_SIZE, motorScheme));
                         }}
                         className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[var(--dojo-ochre)] text-[#0b1017] text-xs font-semibold hover:brightness-110 transition-all cursor-pointer"
                       >
@@ -2275,7 +2405,7 @@ export const MotorMotifDojo: React.FC<MotorMotifDojoProps> = ({
                     <div className="grid grid-cols-6 gap-1.5 max-h-[168px] overflow-y-auto pr-0.5">
                       {kochUnlockedRadicals.map((entry, idx) => {
                         const isFrontier = idx >= kochUnlockedRadicals.length - KOCH_STEP_SIZE;
-                        const peers = getSharedGesturePeers(kochStore.windowSize, entry.radical);
+                        const peers = getSharedGesturePeers(kochStore.windowSize, entry.radical, motorScheme);
                         return (
                           <div
                             key={entry.radical}

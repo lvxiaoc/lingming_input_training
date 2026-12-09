@@ -6,6 +6,11 @@ import {
 } from './lingming';
 import { getExtendedLingmingMap } from './lingmingExtendedSplits';
 import { CurriculumDrillUnit, MOTOR_CURRICULUM_STAGES } from './motorCurriculum';
+import {
+  encodeSomaticA2Roots,
+  getSomaticA2Radical,
+  MotorSchemeId,
+} from './somaticA2Scheme';
 
 export interface KochRadicalEntry {
   radical: string;
@@ -52,6 +57,11 @@ export const KOCH_ACCURACY_TARGET_PCT = 90;
 export const KOCH_RT_TARGET_MS = 680;
 
 const KOCH_STORAGE_KEY = 'inkkey_motor_koch_v1';
+const KOCH_STORAGE_KEY_A2 = 'inkkey_motor_koch_a2_v1';
+
+function getKochStorageKey(scheme: MotorSchemeId): string {
+  return scheme === 'somatic_a2' ? KOCH_STORAGE_KEY_A2 : KOCH_STORAGE_KEY;
+}
 
 // Master ordered sequence of radicals drawn from the 8 biomechanical stages (deduplicated)
 export const KOCH_RADICAL_SEQUENCE: KochRadicalEntry[] = (() => {
@@ -74,6 +84,31 @@ export const KOCH_RADICAL_SEQUENCE: KochRadicalEntry[] = (() => {
   }
   return out;
 })();
+
+let cachedA2KochSeq: KochRadicalEntry[] | null = null;
+export function getKochRadicalSequence(scheme: MotorSchemeId = 'lingming'): KochRadicalEntry[] {
+  if (scheme !== 'somatic_a2') return KOCH_RADICAL_SEQUENCE;
+  if (cachedA2KochSeq) return cachedA2KochSeq;
+  const seen = new Set<string>();
+  const out: KochRadicalEntry[] = [];
+  for (const stage of MOTOR_CURRICULUM_STAGES) {
+    for (const raw of stage.newRadicals) {
+      const nr = normalizeLingmingRoot(raw);
+      if (seen.has(nr)) continue;
+      const a2 = getSomaticA2Radical(nr) ?? getSomaticA2Radical(raw);
+      if (!a2?.code) continue;
+      seen.add(nr);
+      out.push({
+        radical: raw,
+        code: a2.code.toLowerCase(),
+        stageNumber: stage.stageNumber,
+        index: out.length,
+      });
+    }
+  }
+  cachedA2KochSeq = out;
+  return out;
+}
 
 let splitCache: Map<string, string[]> | null = null;
 function getOfficialRoots(ch: string): string[] | null {
@@ -102,17 +137,25 @@ const PRIORITIZED_CURRICULUM_CHARS: string[] = (() => {
   return out;
 })();
 
-export function getUnlockedKochRadicals(windowSize: number): KochRadicalEntry[] {
-  const clamped = Math.max(2, Math.min(KOCH_RADICAL_SEQUENCE.length, windowSize));
-  return KOCH_RADICAL_SEQUENCE.slice(0, clamped);
+export function getUnlockedKochRadicals(
+  windowSize: number,
+  scheme: MotorSchemeId = 'lingming'
+): KochRadicalEntry[] {
+  const seq = getKochRadicalSequence(scheme);
+  const clamped = Math.max(2, Math.min(seq.length, windowSize));
+  return seq.slice(0, clamped);
 }
 
 /**
  * Find already-unlocked radicals that share the exact same many-to-one finger gesture
  * (never exposes QWERTY letters — purely somatic gesture reuse awareness).
  */
-export function getSharedGesturePeers(windowSize: number, targetRadical: string): string[] {
-  const unlocked = getUnlockedKochRadicals(windowSize);
+export function getSharedGesturePeers(
+  windowSize: number,
+  targetRadical: string,
+  scheme: MotorSchemeId = 'lingming'
+): string[] {
+  const unlocked = getUnlockedKochRadicals(windowSize, scheme);
   const normTarget = normalizeLingmingRoot(targetRadical);
   const entry = unlocked.find(
     (e) => e.radical === targetRadical || normalizeLingmingRoot(e.radical) === normTarget
@@ -133,8 +176,11 @@ export interface UnlockedKochChar {
 /**
  * Return real Chinese characters whose roots are 100% covered by the currently unlocked Koch radicals.
  */
-export function getUnlockedKochChars(windowSize: number): UnlockedKochChar[] {
-  const unlocked = getUnlockedKochRadicals(windowSize);
+export function getUnlockedKochChars(
+  windowSize: number,
+  scheme: MotorSchemeId = 'lingming'
+): UnlockedKochChar[] {
+  const unlocked = getUnlockedKochRadicals(windowSize, scheme);
   const unlockedNormSet = new Set<string>(unlocked.map((e) => normalizeLingmingRoot(e.radical)));
   const frontierStart = Math.max(0, unlocked.length - KOCH_STEP_SIZE);
   const frontierNormSet = new Set<string>(
@@ -149,7 +195,10 @@ export function getUnlockedKochChars(windowSize: number): UnlockedKochChar[] {
     const roots = getOfficialRoots(ch);
     if (!roots || roots.length === 0) return;
     if (!roots.every((r) => unlockedNormSet.has(r))) return;
-    const code = encodeLingmingRoots(roots).code.toLowerCase();
+    const code =
+      scheme === 'somatic_a2'
+        ? encodeSomaticA2Roots(roots).code.toLowerCase()
+        : encodeLingmingRoots(roots).code.toLowerCase();
     if (!code) return;
     seen.add(ch);
     out.push({
@@ -226,13 +275,17 @@ function deterministicRotate<T>(arr: T[], shift: number): T[] {
  * - Leads with newly unlocked frontier radicals so you acquire their martial gesture first
  * - Mixes ~40% frontier radicals/chars with ~60% mastered foundation radicals & real closed-loop characters
  */
-export function buildKochMicroDeck(windowSize: number, roundSeed = 0): CurriculumDrillUnit[] {
-  const unlocked = getUnlockedKochRadicals(windowSize);
+export function buildKochMicroDeck(
+  windowSize: number,
+  roundSeed = 0,
+  scheme: MotorSchemeId = 'lingming'
+): CurriculumDrillUnit[] {
+  const unlocked = getUnlockedKochRadicals(windowSize, scheme);
   const frontierCount = Math.min(KOCH_STEP_SIZE, unlocked.length);
   const frontierRads = unlocked.slice(unlocked.length - frontierCount);
   const baseRads = unlocked.slice(0, unlocked.length - frontierCount);
 
-  const allUnlockedChars = getUnlockedKochChars(windowSize);
+  const allUnlockedChars = getUnlockedKochChars(windowSize, scheme);
   // Prefer compound chars (2+ roots) or distinct real characters so the user feels immediate real-writing mastery
   const unlockedRadGlyphSet = new Set(unlocked.map((u) => u.radical));
   const compoundChars = allUnlockedChars.filter(
@@ -244,17 +297,18 @@ export function buildKochMicroDeck(windowSize: number, roundSeed = 0): Curriculu
   const deck: CurriculumDrillUnit[] = [];
   const usedDisplay = new Set<string>();
   let seq = 0;
+  const schemeTag = scheme === 'somatic_a2' ? 'a2-' : '';
 
   const pushRad = (r: KochRadicalEntry, allowDup = false) => {
     if (!allowDup && usedDisplay.has(r.radical)) return;
     usedDisplay.add(r.radical);
-    deck.push(makeRadicalUnit(r, `koch-${windowSize}-${roundSeed}-r-${seq++}-${r.radical}`));
+    deck.push(makeRadicalUnit(r, `${schemeTag}koch-${windowSize}-${roundSeed}-r-${seq++}-${r.radical}`));
   };
 
   const pushChar = (c: UnlockedKochChar, allowDup = false) => {
     if (!allowDup && usedDisplay.has(c.char)) return;
     usedDisplay.add(c.char);
-    deck.push(makeCharUnit(c, `koch-${windowSize}-${roundSeed}-c-${seq++}-${c.char}`));
+    deck.push(makeCharUnit(c, `${schemeTag}koch-${windowSize}-${roundSeed}-c-${seq++}-${c.char}`));
   };
 
   // 1. Introduce the frontier radicals cleanly up front
@@ -301,14 +355,15 @@ export function buildKochMicroDeck(windowSize: number, roundSeed = 0): Curriculu
   return deck;
 }
 
-export function loadKochProgress(): KochProgressStore {
+export function loadKochProgress(scheme: MotorSchemeId = 'lingming'): KochProgressStore {
+  const seq = getKochRadicalSequence(scheme);
   try {
-    const raw = localStorage.getItem(KOCH_STORAGE_KEY);
+    const raw = localStorage.getItem(getKochStorageKey(scheme));
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<KochProgressStore>;
       const ws =
         typeof parsed.windowSize === 'number' && Number.isFinite(parsed.windowSize)
-          ? Math.max(2, Math.min(KOCH_RADICAL_SEQUENCE.length, Math.round(parsed.windowSize)))
+          ? Math.max(2, Math.min(seq.length, Math.round(parsed.windowSize)))
           : KOCH_INITIAL_WINDOW;
       const samples = Array.isArray(parsed.recentSamples)
         ? parsed.recentSamples
@@ -333,9 +388,12 @@ export function loadKochProgress(): KochProgressStore {
   };
 }
 
-export function saveKochProgress(store: KochProgressStore): void {
+export function saveKochProgress(
+  store: KochProgressStore,
+  scheme: MotorSchemeId = 'lingming'
+): void {
   try {
-    localStorage.setItem(KOCH_STORAGE_KEY, JSON.stringify(store));
+    localStorage.setItem(getKochStorageKey(scheme), JSON.stringify(store));
   } catch {
     // Ignore storage errors
   }
@@ -343,42 +401,52 @@ export function saveKochProgress(store: KochProgressStore): void {
 
 export function recordKochSample(
   store: KochProgressStore,
-  sample: KochSample
+  sample: KochSample,
+  scheme: MotorSchemeId = 'lingming'
 ): KochProgressStore {
   const nextSamples = [...store.recentSamples, sample].slice(-KOCH_MIN_SAMPLES);
   const next: KochProgressStore = {
     ...store,
     recentSamples: nextSamples,
   };
-  saveKochProgress(next);
+  saveKochProgress(next, scheme);
   return next;
 }
 
-export function advanceKochWindow(store: KochProgressStore, delta = KOCH_STEP_SIZE): KochProgressStore {
-  const nextSize = Math.max(
-    2,
-    Math.min(KOCH_RADICAL_SEQUENCE.length, store.windowSize + delta)
-  );
+export function advanceKochWindow(
+  store: KochProgressStore,
+  delta = KOCH_STEP_SIZE,
+  scheme: MotorSchemeId = 'lingming'
+): KochProgressStore {
+  const seq = getKochRadicalSequence(scheme);
+  const nextSize = Math.max(2, Math.min(seq.length, store.windowSize + delta));
   const next: KochProgressStore = {
     windowSize: nextSize,
     recentSamples: [],
     promotions: delta > 0 ? store.promotions + 1 : store.promotions,
     roundSeed: store.roundSeed + 1,
   };
-  saveKochProgress(next);
+  saveKochProgress(next, scheme);
   return next;
 }
 
-export function shuffleKochRound(store: KochProgressStore): KochProgressStore {
+export function shuffleKochRound(
+  store: KochProgressStore,
+  scheme: MotorSchemeId = 'lingming'
+): KochProgressStore {
   const next: KochProgressStore = {
     ...store,
     roundSeed: store.roundSeed + 1,
   };
-  saveKochProgress(next);
+  saveKochProgress(next, scheme);
   return next;
 }
 
-export function evaluateKochGate(store: KochProgressStore): KochGateEvaluation {
+export function evaluateKochGate(
+  store: KochProgressStore,
+  scheme: MotorSchemeId = 'lingming'
+): KochGateEvaluation {
+  const seq = getKochRadicalSequence(scheme);
   const samples = store.recentSamples;
   const sampleCount = samples.length;
   const cleanCount = samples.filter((s) => s.clean).length;
@@ -391,11 +459,10 @@ export function evaluateKochGate(store: KochProgressStore): KochGateEvaluation {
       ? Math.round(rtValues.reduce((a, b) => a + b, 0) / rtValues.length)
       : null;
 
-  const canAdvanceMore = store.windowSize < KOCH_RADICAL_SEQUENCE.length;
-  const nextRadicals = KOCH_RADICAL_SEQUENCE.slice(
-    store.windowSize,
-    store.windowSize + KOCH_STEP_SIZE
-  ).map((e) => e.radical);
+  const canAdvanceMore = store.windowSize < seq.length;
+  const nextRadicals = seq
+    .slice(store.windowSize, store.windowSize + KOCH_STEP_SIZE)
+    .map((e) => e.radical);
 
   const readyToAdvance =
     canAdvanceMore &&
@@ -405,7 +472,7 @@ export function evaluateKochGate(store: KochProgressStore): KochGateEvaluation {
 
   return {
     windowSize: store.windowSize,
-    maxWindowSize: KOCH_RADICAL_SEQUENCE.length,
+    maxWindowSize: seq.length,
     sampleCount,
     minSamples: KOCH_MIN_SAMPLES,
     accuracyPct,
@@ -415,6 +482,6 @@ export function evaluateKochGate(store: KochProgressStore): KochGateEvaluation {
     readyToAdvance,
     canAdvanceMore,
     nextRadicals,
-    unlockedCharsCount: getUnlockedKochChars(store.windowSize).length,
+    unlockedCharsCount: getUnlockedKochChars(store.windowSize, scheme).length,
   };
 }

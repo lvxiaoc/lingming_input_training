@@ -5,6 +5,11 @@ import {
   normalizeLingmingRoot,
 } from './lingming';
 import { getExtendedLingmingMap } from './lingmingExtendedSplits';
+import {
+  encodeSomaticA2Roots,
+  getSomaticA2Radical,
+  MotorSchemeId,
+} from './somaticA2Scheme';
 
 export type CurriculumLayerId = 'radicals' | 'chars' | 'words' | 'sentences';
 
@@ -249,7 +254,8 @@ function getCharRootsOfficial(ch: string): string[] | null {
 function buildTextDrillUnit(
   uid: string,
   layer: CurriculumLayerId,
-  text: string
+  text: string,
+  scheme: MotorSchemeId = 'lingming'
 ): CurriculumDrillUnit | null {
   const chars: CurriculumUnitChar[] = [];
   const beats: CurriculumDrillUnit['beats'] = [];
@@ -265,14 +271,23 @@ function buildTextDrillUnit(
 
     if (layer === 'radicals') {
       const nr = normalizeLingmingRoot(ch);
-      const info = LINGMING_ROOT_MAP.get(nr) ?? LINGMING_ROOT_MAP.get(ch);
-      if (!info?.ma) return null;
-      code = info.ma.toLowerCase();
+      if (scheme === 'somatic_a2') {
+        const a2Info = getSomaticA2Radical(nr) ?? getSomaticA2Radical(ch);
+        if (!a2Info?.code) return null;
+        code = a2Info.code.toLowerCase();
+      } else {
+        const info = LINGMING_ROOT_MAP.get(nr) ?? LINGMING_ROOT_MAP.get(ch);
+        if (!info?.ma) return null;
+        code = info.ma.toLowerCase();
+      }
       roots = [nr];
     } else {
       const r = getCharRootsOfficial(ch);
       if (!r || r.length === 0) return null;
-      code = encodeLingmingRoots(r).code.toLowerCase();
+      code =
+        scheme === 'somatic_a2'
+          ? encodeSomaticA2Roots(r).code.toLowerCase()
+          : encodeLingmingRoots(r).code.toLowerCase();
       roots = r;
     }
 
@@ -295,7 +310,8 @@ function buildTextDrillUnit(
 
 export function buildStageLayerDeck(
   stageId: string,
-  layer: CurriculumLayerId
+  layer: CurriculumLayerId,
+  scheme: MotorSchemeId = 'lingming'
 ): CurriculumDrillUnit[] {
   const stage =
     MOTOR_CURRICULUM_STAGES.find((s) => s.id === stageId) ?? MOTOR_CURRICULUM_STAGES[0];
@@ -308,9 +324,10 @@ export function buildStageLayerDeck(
       ? stage.words
       : stage.sentences;
 
+  const prefix = scheme === 'somatic_a2' ? 'a2-' : '';
   const units: CurriculumDrillUnit[] = [];
   rawList.forEach((txt, idx) => {
-    const u = buildTextDrillUnit(`${stage.id}-${layer}-${idx}`, layer, txt);
+    const u = buildTextDrillUnit(`${prefix}${stage.id}-${layer}-${idx}`, layer, txt, scheme);
     if (u) units.push(u);
   });
   return units;
